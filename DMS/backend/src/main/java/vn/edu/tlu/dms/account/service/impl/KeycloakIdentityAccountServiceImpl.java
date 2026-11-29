@@ -1,6 +1,7 @@
 package vn.edu.tlu.dms.account.service.impl;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -494,7 +495,7 @@ public class KeycloakIdentityAccountServiceImpl implements IdentityAccountServic
                                     mapper.writerWithDefaultPrettyPrinter()
                                             .writeValueAsString(credentials),
                                     StandardCharsets.UTF_8);
-                        } catch (IOException error) {
+                        } catch (IOException | JacksonException error) {
                             credentials.remove(record);
                             throw new IllegalStateException(
                                     "Không lưu được mật khẩu cấp mới; rollback tài khoản hiện tại",

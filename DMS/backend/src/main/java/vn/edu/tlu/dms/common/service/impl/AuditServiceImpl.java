@@ -1,7 +1,7 @@
 package vn.edu.tlu.dms.common.service.impl;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import org.slf4j.MDC;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -197,7 +197,7 @@ public class AuditServiceImpl implements AuditService {
         }
         try {
             return mapper.writeValueAsString(value);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalArgumentException(e);
         }
     }

@@ -1,6 +1,6 @@
 # Khung CRUD và đăng nhập backend DMS
 
-Nhánh tích hợp: `develop`; thay đổi đi qua nhánh chức năng và PR theo README gốc. Backend giữ Spring Boot 3.5, Java 17+, PostgreSQL 16, Flyway và `ddl-auto: validate`.
+Nhánh tích hợp: `develop`; thay đổi đi qua nhánh chức năng và PR theo README gốc. Backend dùng Spring Boot 4.2.0, Java 17+, PostgreSQL 16, Flyway và `ddl-auto: validate`.
 
 ## Cấu trúc và cách đọc mã
 
