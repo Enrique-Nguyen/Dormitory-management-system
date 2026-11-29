@@ -9,7 +9,7 @@ API CRUD hiện tại dùng POST `.../search-by-page` cho danh sách/lookup và 
 | Thư mục | Nội dung |
 |---|---|
 | `Docs/` | Tài liệu theo giai đoạn: yêu cầu (SRS), thiết kế (SAD, CSDL, API, giao diện), kiểm thử, nhận xét, thuyết trình |
-| `DMS/backend` | Spring Boot 3.5, Java 17, Maven (`mvnw`), PostgreSQL, Flyway |
+| `DMS/backend` | Spring Boot 4.2.0, Java 17, Maven (`mvnw`), PostgreSQL, Flyway |
 | `DMS/frontend` | React 19, Vite, TypeScript, Ant Design, TanStack Query |
 | `DMS/docker-compose.yml` | PostgreSQL 16 cho môi trường phát triển |
 

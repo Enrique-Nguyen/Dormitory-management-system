@@ -1,6 +1,6 @@
 package vn.edu.tlu.dms.account.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 
 import org.springframework.aop.Advisor;
 import org.springframework.aop.support.StaticMethodMatcherPointcut;

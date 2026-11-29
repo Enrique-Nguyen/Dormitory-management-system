@@ -166,7 +166,7 @@ class CatalogServiceTest {
 
     @Test
     void catalogSearchDeserializesSeparateCodeAndName() throws Exception {
-        var request = new com.fasterxml.jackson.databind.ObjectMapper().readValue(
+        var request = new tools.jackson.databind.ObjectMapper().readValue(
                 "{\"code\":\"TLU\",\"name\":\"Thuy Loi\"}", CatalogSearch.class);
         assertThat(request.code()).isEqualTo("TLU");
         assertThat(request.name()).isEqualTo("Thuy Loi");
