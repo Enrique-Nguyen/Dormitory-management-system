@@ -38,7 +38,6 @@ import vn.edu.tlu.dms.common.service.AuditService;
 import vn.edu.tlu.dms.common.support.LikePattern;
 import vn.edu.tlu.dms.common.support.PageQuery;
 
-import java.security.SecureRandom;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -69,7 +68,6 @@ public class UserServiceImpl implements UserService {
 
     private final CatalogService catalogs;
 
-    private static final SecureRandom RANDOM = new SecureRandom();
 
     public UserServiceImpl(
             AppUserRepository users,
@@ -196,7 +194,7 @@ public class UserServiceImpl implements UserService {
             throw BusinessException.invalid(ApiField.MANAGEMENT_UNIT_ID, ValidationMessage.ADMIN_NO_UNIT);
         }
         var u = new AppUser();
-        String temporary = generateTemporaryPassword();
+        String temporary = authService.newTemporaryPassword();
         u.setUsername(input.username().trim());
         u.setFullName(trimRequiredText(input.fullName(), "fullName"));
         u.setPhone(normalizeOptionalPhone(input.phone()));
@@ -480,14 +478,5 @@ public class UserServiceImpl implements UserService {
             throw BusinessException.invalid(
                     field, ValidationMessage.STUDENT_FIELD_NOT_FOR_STAFF);
         }
-    }
-
-    private String generateTemporaryPassword() {
-        String alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
-        StringBuilder value = new StringBuilder("Kt7");
-        for (int i = 0; i < 13; i++) {
-            value.append(alphabet.charAt(RANDOM.nextInt(alphabet.length())));
-        }
-        return value.toString();
     }
 }

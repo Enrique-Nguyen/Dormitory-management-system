@@ -3,8 +3,8 @@
 
 | | |
 |---|---|
-| Phiên bản | **0.17** |
-| Ngày | 05/11/2026 |
+| Phiên bản | **0.19** |
+| Ngày | 30/11/2026 |
 | Học phần | Chuyên đề CNTT, lớp 65CNTT, Nhóm 3 |
 | Giảng viên | Hoàng Quốc Dũng |
 | Thành viên | Nguyễn Văn Séc, Nguyễn Phú Nguyên, Lê Đức Nguyên, Nguyễn Văn Quyền, Nguyễn Tiến Lộc |
@@ -15,6 +15,8 @@
 
 | Phiên bản | Ngày | Người thực hiện | Nội dung |
 |---|---|---|---|
+| 0.19 | 30/11/2026 | Nhóm 3 | Theo yêu cầu: khi tạo hoặc đặt lại tài khoản, mật khẩu tạm lấy từ cấu hình `DMS_DEFAULT_PASSWORD` (phải đạt chính sách mật khẩu), để trống thì sinh ngẫu nhiên; vẫn bắt đổi ở lần đăng nhập kế tiếp. Giá trị cố định chỉ dùng cho máy phát triển/demo. Sửa FR-ACC-05, FR-ACC-07 |
+| 0.18 | 30/11/2026 | Nhóm 3 | Theo yêu cầu: bổ sung FR-ACC-11 đăng nhập bằng Google/Microsoft qua Keycloak bằng cách người dùng tự liên kết; đặt lại mật khẩu (FR-ACC-07) gỡ mọi liên kết. |
 | 0.17 | 05/11/2026 | TV5 | Theo yêu cầu vận hành: phân biệt nguồn hóa đơn MANUAL/ISSUED. Hóa đơn tạo tay UNPAID được sửa tổng tiền/hạn đóng hoặc xóa trong phạm vi quyền; lịch sử trạng thái không tự khóa bản tạo tay. Hóa đơn phát hành tự động và mọi hóa đơn PAID khóa CRUD. Giữ lịch sử/audit và các ràng buộc tham chiếu tài chính. |
 | 0.16 | 04/11/2026 | Nhóm 3 | Theo review chuyên sâu module đăng ký KTX: FR-REG-01 KTV được xem đợt của đơn vị mình, tạo/sửa/xóa đợt ghi audit; FR-REG-05 danh sách đơn của Staff mặc định sắp điểm giảm dần, sinh viên không thấy trọng số diện ưu tiên; FR-REG-08 giường giữ chỗ phải thuộc đơn vị nguyện vọng của đơn, kể cả với ADMIN; FR-REG-14 lựa chọn hè chỉ tạo/sửa khi đợt hè của đơn vị đang mở, lựa chọn bị từ chối được sửa và gửi lại, rút lựa chọn chờ duyệt chuyển CANCELLED thay vì xóa. |
 | 0.15 | 04/11/2026 | Nhóm 3 | Chuẩn hóa danh mục dùng chung cho form, bộ lọc và Excel; trường/khoa/khóa/địa giới, tầng theo tòa, năm học, tiện nghi, hạng mục sửa chữa và vị trí kho dùng dữ liệu quản trị có tham chiếu. |
@@ -195,12 +197,13 @@ Quy ước chung cho mọi yêu cầu:
 | FR-ACC-02 | Sau 5 lần đăng nhập sai liên tiếp, tài khoản bị khóa tạm 15 phút [Giả định] | Tất cả | Should |
 | FR-ACC-03 | Đổi mật khẩu qua Keycloak, 8–64 ký tự, có chữ/số, không dùng lại mật khẩu hiện tại; mật khẩu tạm bắt hoàn tất UPDATE_PASSWORD trước khi được cấp token. JWT đã cấp trước thay đổi trực tiếp tại Keycloak có thể còn hiệu lực tối đa 5 phút | Tất cả | Must |
 | FR-ACC-04 | Người dùng xem và cập nhật hồ sơ cá nhân (số điện thoại, quê quán, liên hệ khẩn cấp); mã SV, họ tên, giới tính chỉ Admin sửa | Tất cả | Must |
-| FR-ACC-05 | Admin import danh sách sinh viên từ Excel: kiểm tra định dạng, báo lỗi theo từng dòng, bỏ qua mã SV đã tồn tại, tạo tài khoản với mật khẩu tạm ngẫu nhiên tại Keycloak và required action đổi mật khẩu | Admin | Must |
+| FR-ACC-05 | Admin import danh sách sinh viên từ Excel: kiểm tra định dạng, báo lỗi theo từng dòng, bỏ qua mã SV đã tồn tại, tạo tài khoản với mật khẩu tạm tại Keycloak (mật khẩu tạm lấy từ cấu hình `DMS_DEFAULT_PASSWORD` (phải đạt chính sách mật khẩu), để trống thì sinh ngẫu nhiên) và required action đổi mật khẩu | Admin | Must |
 | FR-ACC-06 | Admin tạo, khóa, mở khóa tài khoản Staff, Technician, Admin; gán/thay đổi vai trò và đơn vị quản lý, thu hồi token cũ | Admin | Must |
-| FR-ACC-07 | Đặt lại mật khẩu: Admin cho mọi tài khoản; Staff chỉ cho sinh viên có đơn trong đợt đang mở hoặc phân phòng còn hiệu lực tại đơn vị mình (BR-07). Trả mật khẩu tạm một lần, bắt đổi khi đăng nhập, xóa bộ đếm sai/khóa tạm và thu hồi mọi phiên cũ | Admin, Staff | Must |
+| FR-ACC-07 | Đặt lại mật khẩu: Admin cho mọi tài khoản; Staff chỉ cho sinh viên có đơn trong đợt đang mở hoặc phân phòng còn hiệu lực tại đơn vị mình (BR-07). Trả mật khẩu tạm một lần (mật khẩu tạm lấy từ cấu hình `DMS_DEFAULT_PASSWORD` (phải đạt chính sách mật khẩu), để trống thì sinh ngẫu nhiên), bắt đổi khi đăng nhập, xóa bộ đếm sai/khóa tạm và thu hồi mọi phiên cũ | Admin, Staff | Must |
 | FR-ACC-08 | Admin cấp quyền tổng hợp liên đơn vị cho một Staff cụ thể | Admin | Must |
 | FR-ACC-09 | Admin xem `AuditLog`, lọc theo người, loại thao tác, thời gian | Admin | Must |
 | FR-ACC-10 | Admin chọn STAFF/STUDENT/TECHNICIAN và tick quyền theo màn/thao tác; tìm màn, chọn tất cả quyền phù hợp, khôi phục mặc định vào bản nháp, lưu/hủy. Quyền ADMIN bất biến; PROFILE_READ bắt buộc. Lưu có version chống ghi đè và audit trước/sau; thu hồi quyền áp dụng cho mọi tài khoản cùng role từ lần gọi API tiếp theo | Admin | Must |
+| FR-ACC-11 | Đăng nhập bằng Google hoặc Microsoft (tài khoản cá nhân và tổ chức) qua Keycloak, khi môi trường có cấu hình. Người dùng đăng nhập bằng mật khẩu DMS rồi tự liên kết trong trang Hồ sơ; tài khoản ngoài chưa liên kết bị từ chối, không tự tạo hay tự ghép tài khoản theo email. Đăng nhập qua liên kết giữ nguyên subject, vai trò, phạm vi và trạng thái khóa. Đặt lại mật khẩu theo FR-ACC-07 gỡ mọi liên kết | Tất cả | Could |
 
 **Quy tắc phiên tài khoản Keycloak (v0.8):** khóa tài khoản, đổi tên đăng nhập/vai trò/đơn vị quản lý hoặc thay đổi quyền đọc liên đơn vị làm thu hồi các phiên cũ. Mở khóa chỉ cho phép đăng nhập mới, không phục hồi phiên đã thu hồi. Khởi tạo Admin phải bật cấu hình riêng và cung cấp mật khẩu; ứng dụng không tự tạo tài khoản demo và không dùng vai trò mock để vượt qua đăng nhập. Quên mật khẩu được xử lý bằng reset của người quản lý có quyền; chưa có đăng ký tự do hoặc gửi liên kết reset qua email.
 

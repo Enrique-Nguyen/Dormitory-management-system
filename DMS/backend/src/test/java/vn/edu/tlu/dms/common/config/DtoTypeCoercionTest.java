@@ -3,12 +3,14 @@ package vn.edu.tlu.dms.common.config;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.exc.MismatchedInputException;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-
 import org.junit.jupiter.api.Test;
-import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.exc.MismatchedInputException;
+import tools.jackson.databind.json.JsonMapper;
 
 import vn.edu.tlu.dms.common.dto.SearchRequest;
 import vn.edu.tlu.dms.registration.api.ApplicationDtos;
@@ -25,9 +27,25 @@ class DtoTypeCoercionTest {
     private final ObjectMapper mapper = configuredMapper();
 
     private static ObjectMapper configuredMapper() {
-        var builder = new Jackson2ObjectMapperBuilder().modulesToInstall(new JavaTimeModule());
+        var builder = JsonMapper.builder();
         new JacksonConfig().strictNumericDeserializationCustomizer().customize(builder);
         return builder.build();
+    }
+
+    @Test
+    void bootAutoConfigurationAppliesStrictCoercion() {
+        new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(JacksonAutoConfiguration.class))
+                .withUserConfiguration(JacksonConfig.class)
+                .run(
+                        context ->
+                                assertThatThrownBy(
+                                                () ->
+                                                        context.getBean(ObjectMapper.class)
+                                                                .readValue(
+                                                                        "{\"page\":\"1\"}",
+                                                                        SearchRequest.class))
+                                        .isInstanceOf(MismatchedInputException.class));
     }
 
     @Test

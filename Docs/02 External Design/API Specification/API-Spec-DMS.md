@@ -1,6 +1,6 @@
 # Đặc tả API — DMS
 
-> **Phiên bản 0.29**, 22/11/2026, Nhóm 3 — Chuyên đề CNTT, 65CNTT
+> **Phiên bản 0.31**, 30/11/2026, Nhóm 3 — Chuyên đề CNTT, 65CNTT
 > Căn cứ: `SRS-DMS.md` v0.15 (mục 3, 6.2, 10), `SAD-DMS.md` v1.5, `DB-Design-DMS.md` v0.13, `DMS-UI-UX-Design.md` (mục 27.2)
 > Trạng thái: **đã chốt Q-API-01..07** (mục 9) theo thẩm định của nhóm
 
@@ -8,6 +8,8 @@
 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
+| 0.31 | 30/11/2026 | SRS 0.19: không đổi endpoint hay schema; mật khẩu tạm lấy từ cấu hình `DMS_DEFAULT_PASSWORD` (phải đạt chính sách mật khẩu), để trống thì sinh ngẫu nhiên. Reset xóa thông tin mật khẩu cũ tại Keycloak trước khi đặt mật khẩu tạm |
+| 0.30 | 30/11/2026 | FR-ACC-11 (SRS 0.18): đăng nhập Google/Microsoft xử lý hoàn toàn tại Keycloak, không thêm endpoint DMS; hai endpoint reset mật khẩu gỡ thêm mọi liên kết tài khoản ngoài. |
 | 0.29 | 22/11/2026 | Màn hợp đồng nhập một lần: thêm `POST /api/applications/{id}/assign-contract` gộp phân giường, chốt ngày hợp đồng, đơn giá phòng riêng, mức cọc riêng và kích hoạt trong một transaction (mục 4.4). Danh sách và chi tiết hợp đồng trả thêm khối `summary` (chỗ ở, loại phòng, đơn giá, cọc). |
 | 0.28 | 19/11/2026 | Flyway V18: mở rộng body/response danh mục (trường, khoa, khóa, quê quán, năm học, tiện nghi, hạng mục sửa chữa), học kỳ, diện ưu tiên và vị trí kho; thêm mã lỗi `ACADEMIC_YEAR_OVERLAP`. |
 | 0.27 | 19/11/2026 | Flyway V16: mở rộng body/response đơn vị, tòa, tầng, loại phòng, phòng, giường theo trường nghiệp vụ đầy đủ; thêm mã lỗi `FLOOR_IN_USE`, `FLOOR_OUT_OF_RANGE`, `USER_UNIT_MISMATCH`. |
@@ -311,7 +313,7 @@ Các endpoint CRUD/search bên dưới theo contract 0.10. Những dòng phân g
 | GET | `/api/admin/users/{id}` | A | Chi tiết | FR-ACC-06 |
 | POST | `/api/admin/users/{id}/lock` | A | `{ reason }`; thu hồi phiên, không tự khóa tài khoản đang dùng | FR-ACC-06 |
 | POST | `/api/admin/users/{id}/unlock` | A | Mở khóa, xóa đếm đăng nhập sai/khóa tạm; không phục hồi phiên cũ | FR-ACC-02, 06 |
-| POST | `/api/admin/users/{id}/reset-password` | A | Như Staff nhưng cho mọi tài khoản | FR-ACC-07 |
+| POST | `/api/admin/users/{id}/reset-password` | A | Như Staff nhưng cho mọi tài khoản; cả hai endpoint reset đều gỡ liên kết Google/Microsoft | FR-ACC-07 |
 | PUT | `/api/admin/users/{id}/cross-unit-access` | A | `{ enabled: true }`; chỉ cho Staff; giá trị thay đổi thu hồi phiên để đăng nhập lại nhận quyền mới | FR-ACC-08 |
 | POST | `/api/admin/student-imports` | A | Import Excel, hai bước (mục 4.10) | FR-ACC-05 |
 | GET | `/api/admin/student-imports/template` | A | Tải file mẫu `.xlsx` | FR-ACC-05 |

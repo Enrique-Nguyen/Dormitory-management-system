@@ -522,7 +522,7 @@ export default function ContractDetailView({
       <DetailLayout>
         <Card title="Thông tin hợp đồng">
           <Descriptions
-            column={{ xs: 1, sm: 2 }}
+            column={{ xs: 1, sm: 2, lg: 3, xl: 4 }}
             size="small"
             items={[
               {
@@ -600,7 +600,7 @@ export default function ContractDetailView({
         <Card title="Phân phòng hiện tại">
           {currentAssignment ? (
             <Descriptions
-              column={{ xs: 1, sm: 2 }}
+              column={{ xs: 1, sm: 2, lg: 3, xl: 4 }}
               size="small"
               items={[
                 {
@@ -693,7 +693,7 @@ export default function ContractDetailView({
           ) : (
             <>
               <Descriptions
-                column={{ xs: 1, sm: 2 }}
+                column={{ xs: 1, sm: 2, lg: 3, xl: 4 }}
                 size="small"
                 items={[
                   {

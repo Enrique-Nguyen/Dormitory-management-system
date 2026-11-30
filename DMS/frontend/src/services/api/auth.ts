@@ -1,4 +1,9 @@
-import { Permission, Role } from '../../constants/authorization'
+import {
+  Permission,
+  Role,
+  socialProviderLabels,
+  type SocialProvider,
+} from '../../constants/authorization'
 import axios from 'axios'
 import Keycloak from 'keycloak-js'
 import { queryClient } from '../../app/queryClient'
@@ -19,8 +24,30 @@ export const keycloak = new Keycloak({
   clientId: import.meta.env.VITE_KEYCLOAK_CLIENT_ID || 'dms-web',
 })
 
+/** Chỉ nhận alias đã đăng ký; môi trường quyết định nhà cung cấp nào đã được cấu hình. */
+export const socialProviders: SocialProvider[] = String(
+  import.meta.env.VITE_KEYCLOAK_SOCIAL_PROVIDERS || '',
+)
+  .split(',')
+  .map((value) => value.trim())
+  .filter((value): value is SocialProvider => Object.hasOwn(socialProviderLabels, value))
+
+const linkActionPrefix = 'idp_link:'
+
+/** Kết quả lần liên kết vừa quay về từ Keycloak; null nếu trang không đi từ luồng liên kết. */
+export let socialLinkResult: { provider: SocialProvider; status: string } | null = null
+
 /** Khởi tạo một lần trước React Router; token chỉ giữ trong bộ nhớ của keycloak-js. */
 export async function initializeAuthentication(): Promise<void> {
+  keycloak.onActionUpdate = (status, action) => {
+    // Tùy phiên bản, kc_action trả về có hoặc không kèm alias nhà cung cấp.
+    if (!action?.startsWith('idp_link')) return
+    const alias = action.startsWith(linkActionPrefix)
+      ? action.slice(linkActionPrefix.length)
+      : sessionStorage.getItem(linkActionPrefix)
+    if (alias && Object.hasOwn(socialProviderLabels, alias))
+      socialLinkResult = { provider: alias as SocialProvider, status }
+  }
   await keycloak.init({
     onLoad: 'check-sso',
     pkceMethod: 'S256',
@@ -47,6 +74,23 @@ export async function changeKeycloakPassword(): Promise<void> {
     action: 'UPDATE_PASSWORD',
     redirectUri: authenticationRedirect('/login'),
   })
+}
+
+/** Keycloak tự thực hiện OAuth với nhà cung cấp và gắn vào đúng tài khoản đang đăng nhập. */
+export async function linkSocialAccount(
+  provider: SocialProvider,
+  returnPath: string,
+): Promise<void> {
+  sessionStorage.setItem(linkActionPrefix, provider)
+  await keycloak.login({
+    action: `${linkActionPrefix}${provider}`,
+    redirectUri: authenticationRedirect(returnPath),
+  })
+}
+
+/** Trang tài khoản Keycloak, nơi người dùng xem và hủy liên kết. */
+export function linkedAccountsUrl(): string {
+  return `${keycloak.authServerUrl?.replace(/\/$/, '')}/realms/${encodeURIComponent(keycloak.realm ?? '')}/account/account-security/linked-accounts`
 }
 
 /** Đọc hồ sơ và phạm vi DMS từ danh tính đã được Spring Security xác thực. */

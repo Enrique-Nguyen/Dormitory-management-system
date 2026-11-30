@@ -1761,7 +1761,7 @@ html[data-theme='classic']:not(.dark) .dms-sider-nav:hover {
 .dms-modal .ant-modal-container {
   display: flex;
   flex-direction: column;
-  max-height: calc(100dvh - 48px);
+  max-height: calc(100dvh - 24px);
   overflow: hidden;
   padding: 0;
   border: 1px solid var(--color-border);
@@ -2000,7 +2000,7 @@ html.dark .dms-subcollection-item {
  * trong footer luôn với tới được trên điện thoại; nội dung đã có scroll của antd.
  */
 .ant-modal {
-  max-width: calc(100vw - (2 * var(--space-4)));
+  max-width: calc(100vw - (2 * var(--space-3)));
 }
 
 .dms-modal .ant-modal-footer {
@@ -2864,44 +2864,6 @@ a.dms-dashboard-queue-chip:focus-visible {
 }
 .dms-finance-page .dms-finance-card > .ant-card-body > .dms-alert {
   margin: var(--space-4) var(--space-5);
-}
-
-/* Form nhóm trường trong hộp thoại nghiệp vụ. */
-.dms-form-sections {
-  display: grid;
-  gap: var(--space-4);
-}
-.dms-form-section {
-  display: grid;
-  gap: var(--space-2);
-  padding-top: var(--space-4);
-  border-top: 1px dashed var(--color-border-light);
-}
-.dms-form-section:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-.dms-form-section-head {
-  display: grid;
-  gap: 2px;
-}
-.dms-form-section-title {
-  margin: 0;
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-heading);
-}
-.dms-form-section-note {
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--color-text-secondary);
-}
-.dms-finance-modal .ant-modal-body {
-  max-height: min(68vh, 640px);
-  overflow-y: auto;
-  scrollbar-gutter: stable;
 }
 
 /* ==========================================================================
@@ -4735,4 +4697,140 @@ html[data-theme='classic']:not(.dark) .dms-sider .dms-logout-btn.ant-btn:hover {
 .dms-native-select:disabled {
   opacity: 0.6;
   cursor: progress;
+}
+
+/* ==========================================================================
+   Hộp thoại gọn: tận dụng tối đa bề ngang và chiều cao.
+   Số cột tính theo bề rộng thật của thân hộp thoại (container query),
+   nên hộp thoại nhỏ không bị ép nhiều cột.
+   ========================================================================== */
+.dms-modal .ant-modal-body {
+  container: dms-modal / inline-size;
+}
+
+.dms-modal .dms-detail-layout,
+.dms-modal .dms-detail-group,
+.dms-modal .dms-record-view {
+  gap: var(--space-2);
+}
+
+.dms-modal .dms-form-section {
+  margin-bottom: var(--space-2);
+}
+
+.dms-modal .dms-form-section:last-child,
+.dms-modal .dms-detail-layout > .dms-form-section,
+.dms-modal .dms-detail-group > .dms-form-section,
+.dms-modal .dms-record-view > .dms-form-section {
+  margin-bottom: 0;
+}
+
+.dms-modal .dms-record-view {
+  margin-bottom: var(--space-2);
+}
+
+.dms-modal .dms-form-section-body {
+  padding: 10px 12px;
+}
+
+.dms-modal .dms-form-section-desc {
+  padding: 4px 12px;
+  font-size: 12px;
+}
+
+.dms-modal .dms-form-grid {
+  column-gap: var(--space-3);
+}
+
+.dms-modal .ant-form-item {
+  margin-bottom: 10px;
+}
+
+.dms-modal .ant-form-vertical .ant-form-item-label {
+  padding-bottom: 2px;
+}
+
+.dms-modal .ant-form-item-label > label {
+  height: auto;
+  font-size: 13px;
+}
+
+.dms-modal .ant-form-item .ant-form-item-extra {
+  min-height: 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.dms-modal .dms-view-grid {
+  gap: var(--space-2) var(--space-3);
+}
+
+.dms-modal .dms-view-field {
+  gap: 2px;
+}
+
+.dms-modal .dms-view-field > .dms-view-value,
+.dms-modal .dms-view-field > .dms-view-long-text {
+  min-height: 32px;
+  padding: 4px 10px;
+}
+
+.dms-modal .dms-view-field > .dms-view-long-text {
+  display: block;
+  min-height: 52px;
+}
+
+.dms-modal .dms-record-context-card {
+  margin-bottom: var(--space-2);
+  padding: 8px 12px;
+  gap: 6px;
+}
+
+.dms-modal .dms-context-header {
+  padding-bottom: 6px;
+}
+
+.dms-modal .dms-descriptions:not(.ant-descriptions-bordered) .ant-descriptions-item-label {
+  padding-bottom: 2px;
+}
+
+.dms-modal .dms-descriptions:not(.ant-descriptions-bordered) .ant-descriptions-item-content {
+  min-height: 32px;
+  padding: 4px 10px;
+}
+
+.dms-modal .dms-descriptions:not(.ant-descriptions-bordered) .ant-descriptions-row > td {
+  padding-bottom: var(--space-2);
+  padding-inline-end: var(--space-2);
+}
+
+.dms-modal .dms-descriptions:not(.ant-descriptions-bordered) .ant-descriptions-row:last-child > td {
+  padding-bottom: 0;
+}
+
+.dms-modal .dms-invoice-detail {
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.dms-modal .dms-invoice-detail-head {
+  padding: var(--space-3);
+}
+
+.dms-modal .dms-invoice-meta {
+  margin-top: var(--space-2);
+}
+
+@container dms-modal (min-width: 820px) {
+  .dms-form-grid:not(.dms-form-grid-single),
+  .dms-view-grid:not(.dms-view-grid-single) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container dms-modal (min-width: 1080px) {
+  .dms-form-grid:not(.dms-form-grid-single),
+  .dms-view-grid:not(.dms-view-grid-single) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
