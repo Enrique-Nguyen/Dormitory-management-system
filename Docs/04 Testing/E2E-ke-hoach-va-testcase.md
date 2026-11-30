@@ -1,14 +1,15 @@
 # Kế hoạch kiểm thử E2E tự động và bộ testcase chi tiết
 
-> Phiên bản 0.1 · 24/11/2026 · Công cụ: Playwright (`DMS/frontend/e2e`).
+> Phiên bản 0.2 · 30/11/2026 · Công cụ: Playwright (`DMS/frontend/e2e`).
 > Căn cứ: SRS-DMS (mục 3, 4, 8, 10 và phần phân quyền), API-Spec-DMS, DMS-UI-UX-Design, CLAUDE.md (quy tắc CRUD dùng chung và không hardcode).
-> Tài liệu này là **kế hoạch và đặc tả testcase**, chưa phải kết quả chạy. Hiện chỉ có khung Playwright và 14 test mẫu (đăng nhập, chuyển cổng theo role); các testcase bên dưới **chưa được cài đặt** trừ khi cột "Trạng thái" ghi khác.
+> Tài liệu này là **kế hoạch và đặc tả testcase**. Mục 1–7 là bản gốc ngày 24/11/2026 (đặc tả 220 testcase; các câu về "chưa cài đặt/chưa chạy" mô tả thời điểm đó). **Hiện trạng, phần còn lại, thứ tự thực hiện và cách chạy xem [mục 8](#8-kế-hoạch-thực-thi-phần-còn-lại-lập-ngày-30112026)**; khi mục 8 khác phần trước thì theo mục 8.
 
 ### Lịch sử thay đổi
 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
 | 0.1 | 24/11/2026 | Bản đầu: chiến lược, môi trường, dữ liệu, lộ trình, 220 testcase, ma trận truy vết AT/FR → testcase |
+| 0.2 | 30/11/2026 | Bổ sung mục 8: hiện trạng kèm bằng chứng 24–25/11, lỗi và ca bị chặn, 12 testcase mới (tổng 232), kế hoạch 7 đợt cho 210 ca còn lại, môi trường, quyền/phạm vi, tiêu chí đạt, bằng chứng, ước lượng; sửa số quyền cố định ở RBAC-09 và bảng 7.4 |
 
 ---
 
@@ -241,7 +242,7 @@ Cách đọc: **TC** = mã; **Loại** = UI/API/UI+API/TAY; **Ưu** = P0/P1/P2; 
 | E2E-RBAC-06 | Student không thấy dữ liệu người khác | Hai sinh viên A, B | A gọi chi tiết hợp đồng, hóa đơn phí phòng, ticket, đơn của B; gọi `/me` kèm ID của B | 404/403; `/me` luôn trả dữ liệu của A | API | P0 | NFR-SEC-02 |
 | E2E-RBAC-07 | Thu hồi quyền có hiệu lực ngay | Admin, Staff đang đăng nhập có quyền `ROOM_UPDATE` | Admin bỏ `ROOM_UPDATE` của STAFF → Lưu → Staff gọi sửa phòng ở lần tiếp theo | 403 ngay ở lần gọi kế tiếp mà không cần đăng nhập lại; nút Sửa phòng biến mất sau khi `/me` làm mới; với **mọi** tài khoản STAFF | UI+API | P0 | FR-ACC-10 |
 | E2E-RBAC-08 | Ma trận quyền: thao tác trên giao diện | Admin | `/admin/role-permissions` → chọn STAFF → tìm màn theo tên → bấm "chọn tất cả quyền phù hợp" → Khôi phục mặc định vào bản nháp → Hủy | Bản nháp thay đổi theo thao tác; Hủy bỏ thay đổi, dữ liệu CSDL không đổi; danh mục màn/nhóm/nhãn lấy từ backend | UI | P1 | FR-ACC-10 |
-| E2E-RBAC-09 | ADMIN bất biến | Admin | Chọn ADMIN trong ma trận; gọi `PUT /api/admin/role-permissions/ADMIN` | UI: mọi ô bị khóa/không sửa được; API: 403 `ADMIN_PERMISSIONS_IMMUTABLE`; Admin vẫn có đủ 105 quyền đã đăng ký | UI+API | P0 | FR-ACC-10 |
+| E2E-RBAC-09 | ADMIN bất biến | Admin | Chọn ADMIN trong ma trận; gọi `PUT /api/admin/role-permissions/ADMIN` | UI: mọi ô bị khóa/không sửa được; API: 403 `ADMIN_PERMISSIONS_IMMUTABLE`; Admin vẫn có đủ mọi quyền trong danh mục do backend trả (không so với con số cố định, xem 8.4) | UI+API | P0 | FR-ACC-10 |
 | E2E-RBAC-10 | Ràng buộc quyền READ | Admin | Bỏ `PROFILE_READ` của STUDENT; thêm một quyền ghi (CREATE/UPDATE/DELETE) của một màn mà không có READ của màn đó | Cả hai bị từ chối (UI báo lỗi hoặc khóa, API 400/409) | UI+API | P0 | FR-ACC-10 |
 | E2E-RBAC-11 | Xung đột phiên bản khi lưu | Hai context Admin cùng mở ma trận STAFF | A lưu thay đổi → B (bản cũ) lưu | B nhận 409 với thông báo bản đã cũ; **bản nháp của B được giữ**; không tự động gửi lại | UI | P0 | FR-ACC-10 |
 | E2E-RBAC-12 | Lưu không thay đổi | Admin | Mở ma trận → không đổi → Lưu | Không tăng version, không ghi audit | UI+API | P1 | FR-ACC-10 |
@@ -612,8 +613,458 @@ Số P0 chiếm đa số vì phần lớn là phân quyền, tiền và an toàn
 
 ### 7.4. Trạng thái cài đặt
 
+Cập nhật 30/11/2026. "Cài đặt" là có spec lưu trong repo; kết quả chạy xem mục 8.1.
+
 | Nhóm | Đã cài | Ghi chú |
 |---|---|---|
-| Hạ tầng Playwright | Có | Cấu hình 4 vai trò, `auth.setup.ts`, README |
-| AUTH-01, AUTH-09, AUTH-10 (một phần) | Có mẫu | Hiện là 2 test cổng/vai trò + 2 test ẩn danh; **chưa chạy được thật** trên Keycloak/backend (môi trường chưa bật khi thử) |
-| Các nhóm còn lại | Chưa | Theo lộ trình mục 4 |
+| Hạ tầng Playwright | Một phần | Cấu hình 4 vai trò, `auth.setup.ts`, README; chưa có persona, helper API/CSDL, golden dataset, thẻ, job CI |
+| AUTH-01, AUTH-09, AUTH-10 (một phần) | Có mẫu | 5 file spec cổng/ẩn danh + setup; 14/14 xanh ngày 24–25/11 trên commit `a0526d4`, chưa chạy lại trên `bffc264` |
+| Các nhóm còn lại | Chưa | Bằng chứng API/UI ngày 24–25/11 có lưu, nhưng không thấy script tương ứng trong repo. Làm theo các đợt ở mục 8.6 |
+
+---
+
+## 8. Kế hoạch thực thi phần còn lại (lập ngày 30/11/2026)
+
+> **Đã chạy một lượt ngày 30/11/2026 sau khi lập kế hoạch:** xem [báo cáo](Bao-cao-kiem-thu-E2E-2026-11-30.md). Trạng thái mới nhất lấy theo báo cáo; các bảng "còn lại" bên dưới giữ theo thời điểm trước lượt chạy.
+>
+> Mục này là **kế hoạch**. Ngày lập không chạy thêm test, build hay lint nào. Hiện trạng lấy từ bằng chứng ngày 24–25/11/2026 và đọc mã tại commit `bffc264` (nhánh `feature/account-social-login`, đã push, chưa có PR, chưa merge). Bước, tiền điều kiện và kết quả mong đợi của E2E cũ giữ ở mục 5; mục 8 ghi phần còn thiếu, thứ tự, phụ thuộc và cách chạy.
+
+### 8.1. Phần đã kiểm và giá trị của bằng chứng
+
+**Mốc đã chạy:** commit `a0526d4`, nhánh `develop-quyennnv`, CSDL và realm E2E riêng. Bằng chứng nằm trong [e2e-artifacts-20261124](e2e-artifacts-20261124/), [báo cáo Excel](Bao-cao-kiem-thu-E2E-2026-11-24.xlsx) và [gói bằng chứng](Bang-chung-kiem-thu-E2E-2026-11-24.zip).
+
+| Hạng mục | Kết quả ghi nhận | File bằng chứng (trong `e2e-artifacts-20261124/`) |
+|---|---|---|
+| 220 testcase E2E | 22 PASS · 4 FAIL · 88 MỘT PHẦN · 1 BLOCKED · 105 CHƯA CHẠY | `coverage-summary.json`, `coverage-by-module.json`, `coverage-by-priority.json` |
+| Bộ Playwright có trong repo | 14/14 xanh ở lượt cuối (lượt đầu hỏng vì chưa dựng môi trường) | `playwright-final-index.json`, `playwright-isolated.json`, `playwright-initial.json` |
+| Checkpoint API/UI | 276 dòng (254 checkpoint thật, 22 dòng tổng hợp) | `report-checkpoints.json`, `api-results.json`, `ui-results.json`, `ui-retest-results.json` |
+| Backend unit | 215/215 | `backend-unit.log`, `backend-unit-suites.json` |
+| Backend tích hợp | 316/318; hai ca còn lại đạt khi chạy lại riêng (giới hạn pool, CSDL ICU `vi-VN`). **Chưa có lượt 318 ca xanh trọn** | `backend-integration.log`, `backend-integration-retest.log`, `backend-unicode-retest.log` |
+| Frontend | Build đạt; lint 0 lỗi, 4 cảnh báo (đã có commit xử lý sau đó, `2568d7f`) | `frontend-build.log`, `frontend-lint.log` |
+| Ảnh giao diện | 34 ảnh, mới soát bằng mắt 7 | `screenshots/`, `screenshots-reviewed.json` |
+
+**22 ca PASS:** AUTH-01, 02, 03, 07, 17, 18; ACC-04; RBAC-03, 05; REG-08, 16, 18, 19; CON-03, 04, 21; MNT-18; BIL-05; JOB-01, 03, 04; UI-04.
+
+**Giới hạn của bằng chứng này:**
+
+1. Sau mốc test đã có: các commit sửa 3 lỗi (ngày 25/11), nâng Spring Boot 4.2.0 và Jackson 3 (`bbfa6a5`), và `bffc264` (đăng nhập Google/Microsoft, mật khẩu tạm cấu hình được, bố cục popup, chỉnh Jackson). Vì vậy 22 ca PASS là **kết quả lịch sử** và phải hồi quy ở đợt 1.
+2. Không tìm thấy surefire report hay log E2E nào cho `bffc264`. Test tích hợp Testcontainers chưa chạy được vì Docker daemon đang tắt (đã kiểm ngày 30/11: có Docker CLI, không nối được daemon).
+3. Trong repo chỉ có 5 file spec và `auth.setup.ts`. **Đính chính (30/11, sau khi lập mục 8):** script API, giao diện, dữ liệu và dựng môi trường của lượt 24/11 vẫn còn trên máy tại `DMS/backend/data/e2e-*` (thư mục Git bỏ qua) và đã dùng lại được. Việc cần làm là **đưa vào repo** (bỏ thông tin đăng nhập và đường dẫn cố định), không phải viết lại từ đầu; ước lượng đợt 0 vì vậy có thể giảm.
+4. Chưa có lần nào đạt tiêu chí "xanh 3 lần liên tiếp"; chưa có job CI E2E (`ci.yml` chỉ có backend `verify` và frontend lint/build).
+5. [Ma trận truy vết](../00%20Project%20Management/dms-traceability-matrix.md) là ảnh chụp ngày 31/10 (AT-01..33, SRS v0.14), có chỗ đã cũ: ví dụ form thông báo nay đã có phạm vi `FLOOR`. Chỉ dùng để tìm test backend liên quan, không dùng làm trạng thái hiện tại.
+
+### 8.2. Lỗi đã ghi nhận, ca bị chặn và khoảng trống chức năng
+
+#### a) Ba nhóm lỗi ngày 24/11: đã có commit sửa, **chưa tái kiểm E2E**
+
+| Lỗi | Mức | Testcase | Commit sửa | Cách tái kiểm bắt buộc |
+|---|---|---|---|---|
+| DEF-01: hai danh mục lọc nhật ký trả 500 | P2 | ACC-18, UI-11 | `e34c398`, `298d5a3` | Gọi hai API `actions` và `entity-types` (`search-by-page`) nhận 200; mở bộ lọc trên UI; sau đó chạy đủ ACC-18, UI-11. Thêm một vòng các lookup khác dùng chung `PageQuery` |
+| DEF-02: lưu được điện thoại `abc` | P2 | ACC-02 | `fe29ce9`, `066fbb9`, `b7325dd` | UI báo lỗi dưới trường, form không đóng, GET giữ số cũ. Thử cả form người dùng và sinh viên, API và import Excel |
+| DEF-03: chuỗi bị ép thành số trong JSON | P1 | SEC-03 | `f2761bd`, `4673e96`; bị chạm lại bởi `bbfa6a5`, `bffc264` | `page:"1"`, `size:"2"`, `id:"123"` đều trả 400 có `errorCode`; lặp trên ít nhất một endpoint ghi của mỗi module; request hợp lệ từ UI không bị từ chối nhầm |
+
+#### b) Ca bị chặn
+
+| Ca | Nguyên nhân ghi nhận | Cách gỡ |
+|---|---|---|
+| BIL-13 | Học kỳ hè của dữ liệu thử nằm ngoài ngày hiện tại nên không phát hành được (backend có test chặn học kỳ tương lai) | Thêm biến thể dữ liệu "đang trong hè": ngày học kỳ tính tương đối theo ngày chạy. Đối chiếu SRS/API về thời điểm được phát hành; nếu tài liệu chưa rõ thì hỏi người phụ trách trước khi kết luận |
+| AUTH-11 (một nhánh) | Thiếu token ký hợp lệ nhưng sai issuer/audience | Tạo realm phụ trong môi trường E2E và client có audience khác để lấy token thật |
+
+#### c) Khoảng trống chức năng thấy khi đọc mã (chưa chạy để xác nhận)
+
+Cần xác nhận với người phụ trách ở đợt 0. Nếu đúng là chưa làm, ghi `BLOCKED` cho **phần kỳ vọng liên quan**, tạo mục lỗi/việc còn thiếu; không sửa kỳ vọng để test xanh.
+
+| # | Quan sát trong mã tại `bffc264` | Ca bị ảnh hưởng | Yêu cầu |
+|---|---|---|---|
+| G1 | Không thấy API/Service điều chỉnh hóa đơn; mới có cột `adjusts_invoice_id` trong entity và thông báo lỗi `ADJUSTMENT_INVALID` ở frontend. Câu lỗi ghi "chỉ điều chỉnh hóa đơn đã thanh toán", cần đối chiếu với cách ghi ở BIL-20 | BIL-20 | FR-BIL-12 |
+| G2 | `NotificationSource.INVOICE_ISSUED` chỉ dùng để chọn đường dẫn, không thấy nơi nào tạo thông báo; module `billing` không phát sự kiện | BIL-09, BIL-10, NOT-05, XF-02; AT-20 | FR-BIL-04, 07, FR-NOT-04 |
+| G3 | `/api/me/room/search-by-page` chỉ trả phòng, giường, tòa, loại chỗ và đơn giá; không có bạn cùng phòng và trưởng phòng (`backend/README.md` cũng ghi nhận) | ROOM-14 | FR-ROOM-08 |
+| G4 | Không thấy API tra cứu công nợ riêng; `DebtQuery` chỉ được dashboard và trả phòng gọi. Frontend có nhập/xuất Excel chung, chưa rõ có đáp ứng "báo cáo theo kỳ" | BIL-25, CON-18, CON-20 | FR-BIL-11, FR-CON-10 |
+| G5 | Listener đơn đăng ký chỉ xử lý APPROVED, REJECTED, ASSIGNED; chưa thấy thông báo riêng khi hủy giữ chỗ hoặc quá hạn tự hủy. Cần kiểm hủy giữ chỗ (đơn về APPROVED) có sinh nhầm thông báo "đã được duyệt" không. FR-NOT-04 không liệt kê sự kiện hủy, nên cần chốt kỳ vọng | REG-20, XF-05 | FR-REG-11, FR-NOT-04 |
+
+Phần "Giới hạn của khung" trong `DMS/backend/README.md` đã cũ một phần (nhiều luồng ghi là chưa có đã có endpoint và test tích hợp), nên không dùng để đánh `BLOCKED` khi chưa kiểm lại.
+
+#### d) Trạng thái 33 kịch bản nghiệm thu AT
+
+Ký hiệu: Đ = PASS (lịch sử), MP = một phần, CC = chưa chạy, BC = bị chặn.
+
+| Nhóm | AT |
+|---|---|
+| Mọi ca E2E ánh xạ đã PASS (3) | AT-02 (REG-18), AT-04 (REG-19), AT-12 (JOB-04) |
+| Kiểm ngoài E2E (1) | AT-03: test tích hợp ràng buộc CSDL, chạy lại trong `mvnw verify` ở đợt 1 |
+| Còn MP/CC/BC (29) | AT-01 (XF-01 CC; REG-15, CON-01, CON-11 MP) · AT-05 (JOB-01, 03 Đ; JOB-02, XF-05 CC) · AT-06 (RBAC-03 Đ; RBAC-04, CON-25 MP; REG-24 CC) · AT-07 MP · AT-08 MP · AT-09 CC · AT-10 CC · AT-11 MP · AT-13 MP · AT-14 (MNT-15 MP; XF-02 CC) · AT-15 MP · AT-16 MP · AT-17 MP · AT-18 MP · AT-19 CC · AT-20 MP · AT-21 CC · AT-22 CC · AT-23 (BIL-23 CC; JOB-05 MP) · AT-24 (SUM-06 MP; XF-03 CC) · AT-25 (SUM-08 MP; XF-03 CC) · AT-26 (SUM-04 MP; BIL-13 BC; XF-03 CC) · AT-27 (AUTH-01 Đ; AUTH-13 MP) · AT-28 CC · AT-29 CC · AT-30 MP · AT-31 CC · AT-32 MP · AT-33 MP |
+
+AT-07 cần thêm test tích hợp **chèn lỗi giữa transaction** chuyển phòng; E2E (CON-13) không thay thế được.
+
+### 8.3. Môi trường, dữ liệu, tài khoản và cách chạy
+
+#### a) Cập nhật các quyết định D1–D5
+
+| # | Hiện trạng | Đề xuất chốt ở đợt 0 |
+|---|---|---|
+| D1 token cho helper API | Lượt 24/11 dùng direct grant ở realm E2E, nhưng script không có trong repo. Realm mẫu để `directAccessGrantsEnabled=false` | Script dựng realm `dms-e2e` từ bản sao realm mẫu (không sửa `dms-realm.json`), thêm client chỉ dành cho test có direct grant và đúng audience backend yêu cầu. Từ chối chạy nếu realm là `dms` |
+| D2 tác vụ định kỳ | Cron đã cấu hình được qua `DMS_*_CRON` | Không cần profile mới: đặt cron mỗi phút khi chạy E2E + helper SQL lùi thời gian, chỉ trên CSDL `dms_e2e`. Muốn chờ đúng một lượt job thì kiểm bằng audit/log, không dùng chờ cố định |
+| D3 đặt lại dữ liệu | Chưa có | Database `dms_e2e_template` dựng một lần; trước lượt đầy đủ tạo lại `dms_e2e` từ template. Keycloak và CSDL phải đặt lại cùng nhau vì liên kết theo subject |
+| D4 selector | Chưa có | `getByRole`/`getByLabel` trước; chỉ thêm `data-testid` từ một registry khi cần |
+| D5 thời gian | Chưa có | Ngày học kỳ/hợp đồng sinh tương đối theo ngày chạy; `page.clock` chỉ cho nhãn phía trình duyệt |
+
+#### b) Hai phương án môi trường
+
+| | A. Có Docker (ưu tiên, giống CI) | B. Không có Docker (máy hiện tại) |
+|---|---|---|
+| PostgreSQL | Container riêng | PostgreSQL 16 trong `backend/data/local-postgres`; nên dùng cluster/cổng riêng (lượt 24/11 dùng 55432, cần kiểm cluster đó còn không) |
+| Keycloak | Container 26.8.1 | Bản local 26.8.1 do `start-local.ps1` chuẩn bị |
+| Test tích hợp | `mvnw verify` với Testcontainers | Dùng CSDL ngoài với `dms.test.external-db=true` (mẫu bên dưới) |
+| Việc cần làm | Khởi động Docker Desktop | Tạo database E2E, realm E2E |
+
+Lưu ý khi dùng script hiện có:
+
+- `start-local.ps1` đặt cứng CSDL `dms` cổng 5432, realm `dms`, profile `dev`, và Keycloak dùng database `keycloak` của cluster đó. **Chạy nguyên bản là chạy trên dữ liệu dev/demo, không dùng cho test có ghi.** Chỉ dùng `-DependenciesOnly`, rồi trong cùng phiên PowerShell ghi đè `DB_URL`, `KEYCLOAK_REALM`, `VITE_KEYCLOAK_REALM`, các biến cron và chạy backend riêng. `stop-local.ps1` dừng cả bộ, gồm PostgreSQL.
+- Vite proxy cố định backend ở cổng 8080 và realm mẫu chỉ cho redirect `http://localhost:5173/*`: tắt backend/frontend demo trước, hoặc khai cổng khác trong realm E2E (đổi cổng backend thì còn phải cho `vite.config.ts` nhận cấu hình).
+- `scripts/datatest/seed.cjs` và `check-ui.cjs` gọi `docker exec` và dùng tài nguyên local ngoài repo; không chạy được ở phương án B và nhắm database `dms`. Chỉ tham khảo dữ liệu, không làm `globalSetup`.
+- `scripts/gen-full-data.cjs` sinh SQL **xóa toàn bộ dữ liệu nghiệp vụ** rồi nạp lại, mốc thời gian cố định 22/11/2026. Chỉ cân nhắc cho BIL-26 trên database tải riêng, sau khi đọc script và kiểm quy mô, schema.
+- Backend phải được build lại từ đúng commit trước khi chạy; không dùng JAR có sẵn.
+- Database cho test tìm kiếm tiếng Việt phải dùng ICU `vi-VN` (locale C đã gây sai ở lượt 24/11).
+
+#### c) Tài khoản và persona
+
+Dùng biến môi trường `E2E_<PERSONA>_USERNAME` / `_PASSWORD`. Mật khẩu do script provision sinh, lưu ở file bị Git bỏ qua; không ghi vào tài liệu, log, ảnh. Nếu máy còn file thông tin đăng nhập của lượt cũ thì không chép nội dung vào repo; phải thử lại và ưu tiên provision mới.
+
+| Persona (tiền tố biến) | Vai trò, phạm vi | Dùng cho |
+|---|---|---|
+| `ADMIN` | ADMIN | Quản trị, ma trận quyền, thao tác mọi đơn vị |
+| `ADMIN_2` (mới) | ADMIN | Xung đột phiên bản ma trận (RBAC-11) có thể dùng thêm context của cùng Admin; tài khoản thứ hai để kiểm đúng actor audit |
+| `STAFF` | STAFF K1 | Luồng chính |
+| `STAFF_K1_2` (mới) | STAFF K1 | Hai người thao tác đồng thời (REG-18, CON-13, CON-14) |
+| `STAFF_N23` | STAFF N2+N3 | Chéo đơn vị |
+| `STAFF_CROSS` | STAFF K1 + đọc tổng hợp | Đọc được, ghi ngoài đơn vị vẫn bị chặn |
+| `TECHNICIAN`, `TECHNICIAN_N23` | KTV hai đơn vị | Giao việc, sở hữu việc |
+| `TECHNICIAN_2` (mới) | KTV K1 | KTV không được giao việc nhận 404 |
+| `STUDENT` | Đang ở, trưởng phòng A101 | Hóa đơn phòng, ticket |
+| `STUDENT_MEMBER` (mới) | Đang ở A101, thành viên thường | Quyền xem hóa đơn phòng, chia cọc |
+| `STUDENT_OTHER` (mới) | Đang ở A102 hoặc tòa N2 | Kiểm sở hữu chéo |
+| `STUDENT_FREE` | Chưa có hợp đồng, nam | Đăng ký; thêm sinh viên nữ cho REG-17 |
+| Tài khoản dùng một lần (tạo bằng API) | Theo ca | AUTH-04, 05, 06, 12, 14, 15; ACC-05..14; social |
+
+`e2e/roles.ts` đang chỉ có 4 vai trò và `playwright.config.ts` ánh xạ project theo vai trò: cần tách **persona** khỏi **vai trò/cổng**. Project Student/Technician hiện dùng `Pixel 5` (rộng hơn 360 px), nên ca `@mobile` phải đặt viewport 360×740 rõ ràng.
+
+**Dữ liệu:** theo golden dataset mục 3.3, bổ sung: (1) học kỳ và hợp đồng theo ngày tương đối; hợp đồng còn 14, 15, 16 ngày và một hợp đồng quá hạn; (2) biến thể đang trong hè; (3) số dư cọc dương, bị trừ chưa bù, âm; (4) hóa đơn quá hạn, khoản bù cọc quá hạn; (5) hơn 100 bản ghi cho phân trang; (6) file Excel biên (hợp lệ, hỗn hợp, > 5 MB, > 5.000 dòng, có công thức, thiếu cột) và ảnh biên (4 ảnh, > 5 MB, sai magic bytes). Mỗi ca ghi dữ liệu tự tạo bản ghi riêng mã `E2E-<runId>-<n>`.
+
+#### d) Lệnh chạy
+
+Nền (đợt 1), trong `DMS/backend`, phương án A:
+
+```powershell
+.\mvnw.cmd -B verify
+```
+
+Phương án B: tạo sẵn database kiểm thử rỗng, truyền mật khẩu qua biến môi trường của phiên (không ghi vào lệnh):
+
+```powershell
+.\mvnw.cmd -B verify "-Ddms.test.external-db=true" "-Dspring.datasource.url=jdbc:postgresql://127.0.0.1:55432/dms_e2e_integration" "-Dspring.test.context.cache.maxSize=1" "-Dspring.datasource.hikari.maximum-pool-size=2"
+```
+
+Đặt thêm `SPRING_DATASOURCE_USERNAME` và `SPRING_DATASOURCE_PASSWORD`. Mỗi lượt đầy đủ dùng database mới, vì chạy lặp trên database cũ từng lỗi do học kỳ chồng ngày. Tham số trên dựng lại theo ghi nhận lượt 24/11, chưa chạy lại: đối chiếu `backend-integration.log` ở đợt 0. Lệnh này không áp dụng cho test cần Keycloak giả lập khác với cấu hình sẵn trong mã.
+
+Trong `DMS/frontend`:
+
+```powershell
+npm run lint
+```
+
+```powershell
+npm run build
+```
+
+```powershell
+npm run e2e
+```
+
+```powershell
+npx playwright test --grep "@smoke"
+```
+
+```powershell
+npx playwright test --grep "@concurrency" --workers=1
+```
+
+Hai lệnh `--grep` chỉ có tác dụng sau khi test được gắn thẻ (bộ hiện có chưa gắn). Bộ có ghi dữ liệu chung (ma trận quyền, `system_config`, đơn giá, job) phải chạy tuần tự trong project riêng với `workers: 1`; cấu hình hiện đang `fullyParallel`. Đặt `E2E_BASE_URL` thì Playwright không tự bật Vite.
+
+**Rào an toàn cho `globalSetup`:** dừng ngay nếu tên database không bắt đầu bằng `dms_e2e`, realm không phải `dms-e2e`, hoặc URL không phải localhost.
+
+### 8.4. Vai trò và phạm vi quyền cần phủ
+
+✔ = phải cho phép (đúng trạng thái dữ liệu); ✖ = phải từ chối. Ngoài phạm vi trả 404; thiếu quyền chức năng trả 403; chưa đăng nhập 401.
+
+| Module, thao tác tiêu biểu | Admin | Staff đúng đơn vị | Staff khác đơn vị | Staff tổng hợp ngoài đơn vị | KTV được giao | KTV khác | Student chủ sở hữu | Student khác | Ca chính |
+|---|---|---|---|---|---|---|---|---|---|
+| Quản lý tài khoản, ma trận quyền, audit, cấu hình, import | ✔ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ACC-05..10, 13..19; RBAC-08..14 |
+| Reset mật khẩu sinh viên | ✔ | ✔ theo BR-07 | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ACC-10..12 |
+| Phòng, giường: đọc | ✔ | ✔ | ✖ | ✔ | ✖ | ✖ | ✔ phòng của mình | ✖ | ROOM-12..14; RBAC-05 |
+| Phòng, giường: ghi, trưởng phòng | ✔ | ✔ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ROOM-06..11, 15; RBAC-15 |
+| Đơn đăng ký: soạn, nộp, hủy | ✔ hộ sinh viên | ✖ sửa nội dung | ✖ | ✖ | ✖ | ✖ | ✔ | ✖ | REG-05..10, 23 |
+| Đơn: duyệt, phân giường | ✔ | ✔ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | REG-13..20, 24 |
+| Hợp đồng: kích hoạt, duyệt chuyển/gia hạn, trả phòng | ✔ | ✔ | ✖ | ✖ | ✖ | ✖ | ✖ (chỉ gửi yêu cầu, xem) | ✖ | CON-01..25 |
+| Ticket: tiếp nhận, giao, kết luận | ✔ | ✔ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | MNT-05..07, 11, 12, 14..18 |
+| Ticket: tiến độ | ✔ | ✖ nếu ma trận không cấp | ✖ | ✖ | ✔ | ✖ | ✖ | ✖ | MNT-08, 09 |
+| Ticket và ảnh: xem | ✔ | ✔ | ✖ | ✔ đọc | ✔ | ✖ | ✔ | ✖ | MNT-13, 19 |
+| Điện nước, hóa đơn: ghi, phát hành, thu tiền | ✔ | ✔ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | BIL-01..20 |
+| Hóa đơn, sổ cọc: xem | ✔ | ✔ | ✖ | ✔ đọc | ✖ | ✖ | ✔ (gồm hóa đơn phòng đang ở) | ✖ | BIL-09, 17, 21, 24 |
+| Thông báo: đăng | ✔ gồm toàn KTX | ✔ trong đơn vị | ✖ | ✔ toàn KTX theo NOT-02, không gửi đơn vị khác nếu SRS không cho | ✖ | ✖ | ✖ | ✖ | NOT-01..03, 06 |
+
+Ô nào khác với SRS hoặc ma trận quyền mặc định khi chạy thật thì lấy SRS/API Spec làm chuẩn và ghi lại sai khác, không tự sửa kỳ vọng. Ngoài bảng này:
+
+- **SEC-07 chạy dạng bảng:** liệt kê endpoint từ mã/danh mục quyền, mỗi endpoint gọi bằng người chưa đăng nhập và từng vai trò không có quyền. Request âm dùng ID giả hoặc dữ liệu dùng một lần.
+- **Ma trận động:** với mỗi vai trò STAFF, STUDENT, TECHNICIAN, thu hồi và cấp lại ít nhất một quyền đọc và một quyền ghi, kiểm API, menu và nút; luôn khôi phục trong `finally`.
+- **Không hardcode số quyền:** các nguồn đang ghi khác nhau (RBAC-09 từng ghi 105, `backend/README.md` ghi 106, phản hồi `/me` của Admin ngày 24/11 có 110). Test so tập quyền Admin với danh mục do backend trả.
+
+### 8.5. Testcase bổ sung cho thay đổi sau bản 0.1 (12 ca, đều chưa chạy)
+
+| TC | Tên | Vai trò, tiền điều kiện | Bước | Kết quả mong đợi | Loại | Ưu | Tham chiếu |
+|---|---|---|---|---|---|---|---|
+| E2E-AUTH-19 | Chỉ hiện đăng nhập ngoài khi có cấu hình | Bốn vai trò; môi trường không và có cấu hình | Xem trang Keycloak và Hồ sơ; chạy script cấu hình hai lần; chạy khi chỉ có client ID | Không cấu hình: không có nút, không có thẻ liên kết. Có cấu hình: hiện đúng nhà cung cấp. Chạy lại không sinh trùng; thiếu secret thì dừng với thông báo, không in secret | UI+TAY | P1 | FR-ACC-11 |
+| E2E-AUTH-20 | Tài khoản ngoài chưa liên kết bị từ chối | Người dùng ở IdP giả | Đăng nhập bằng tài khoản ngoài | Báo chưa liên kết bằng tiếng Việt; không tạo người dùng Keycloak hay `app_user`; không có phiên DMS | UI+API | P1 | FR-ACC-11 |
+| E2E-AUTH-21 | Tự liên kết rồi đăng nhập qua liên kết | Lần lượt 4 vai trò | Đăng nhập mật khẩu DMS → Hồ sơ → liên kết → đăng xuất → đăng nhập bằng nút ngoài | Quay về Hồ sơ với thông báo thành công; subject, vai trò, đơn vị, quyền không đổi | UI+API | P1 | FR-ACC-11 |
+| E2E-AUTH-22 | Trùng email không tự ghép | Tài khoản ngoài có email trùng tài khoản DMS, chưa liên kết | Đăng nhập bằng tài khoản ngoài | Bị từ chối; không có liên kết mới | UI+API | P1 | FR-ACC-11 |
+| E2E-AUTH-23 | Khóa và đặt lại mật khẩu với tài khoản đã liên kết | Đã liên kết | Admin khóa rồi thử đăng nhập ngoài → mở khóa → đặt lại mật khẩu → thử lại; lặp với reset do Staff trong phạm vi | Khi khóa không vào được; sau reset mọi liên kết bị gỡ, phiên cũ vô hiệu, muốn dùng lại phải liên kết lại | UI+API | P1 | FR-ACC-07, 11 |
+| E2E-AUTH-24 | Hủy/lỗi liên kết và xem, gỡ liên kết | Đã đăng nhập | Hủy giữa chừng; thử liên kết một tài khoản ngoài đã gắn người khác; mở trang quản lý liên kết và gỡ | Cảnh báo rõ, vẫn dùng được DMS; không chiếm được liên kết của người khác; gỡ xong không đăng nhập ngoài được | UI | P2 | FR-ACC-11 |
+| E2E-AUTH-25 | Khói với Google và Microsoft thật | Người dùng có client ID/secret test và tự đăng nhập | AUTH-20, 21 với từng nhà cung cấp, gồm Microsoft cá nhân và tổ chức | Đạt như trên; redirect URI đúng. Chưa có cấu hình thật thì ghi `BLOCKED` | TAY | P2 | FR-ACC-11 |
+| E2E-ACC-20 | Mật khẩu tạm theo cấu hình | Môi trường E2E đặt `DMS_DEFAULT_PASSWORD` hợp lệ | Tạo Staff, tạo sinh viên, import, reset; đăng nhập | Mọi tài khoản dùng giá trị cấu hình, vẫn buộc đổi; không đổi sang chính mật khẩu tạm; giá trị không có trong audit, log, GET sau đó, bằng chứng | UI+API | P1 | FR-ACC-05, 07 |
+| E2E-ACC-21 | Mật khẩu tạm ngẫu nhiên khi để trống | Biến trống | Tạo hai tài khoản, reset một | Các giá trị khác nhau, đạt chính sách, buộc đổi, chỉ trả một lần | API | P1 | FR-ACC-05, 07 |
+| E2E-ACC-22 | Mật khẩu cấu hình không đạt chính sách | Biến vi phạm chính sách | Khởi động; tạo, import, reset | Bị từ chối rõ (lúc khởi động hoặc lúc thao tác, đối chiếu thiết kế); không để lại tài khoản mồ côi ở DMS/Keycloak; mật khẩu cũ khi reset thất bại vẫn xử lý nhất quán | API | P1 | FR-ACC-05, 07 |
+| E2E-ACC-23 | Tùy chọn giao diện theo tài khoản | Hai tài khoản, hai context | Đổi theme tài khoản A → tải lại, mở context khác; đăng nhập B; hai context cùng lưu | A giữ lựa chọn, không rò sang B; bản cũ bị báo xung đột | UI+API | P2 | CLAUDE.md, API hồ sơ (`/me/preferences`) |
+| E2E-UI-15 | Bố cục hộp thoại xem/sửa | 4 vai trò; 360, 768, 1440 px | Mở hộp thoại xem và sửa tiêu biểu mỗi module | Tối đa 4 cột theo bề rộng thân hộp thoại, mobile 1 cột, trường nhiều dòng chiếm cả hàng; không tràn ngang, không khoảng trắng lớn, nút Lưu luôn tới được | UI `@mobile` | P1 | CLAUDE.md "Giao diện dùng chung" |
+
+**IdP giả cho AUTH-20..24:** dùng realm phụ làm nhà cung cấp OIDC, đặt alias `google` trong realm E2E và gắn cùng luồng từ chối khi chưa liên kết. Script `configure-social-login.ps1` chỉ cấu hình nhà cung cấp Google/Microsoft thật, nên phần dựng IdP giả thuộc script E2E. IdP giả không chứng minh được cấu hình với Google/Microsoft thật (đó là AUTH-25; người dùng tự nhập mật khẩu và secret).
+
+Tổng kế hoạch: **232 testcase** = 220 cũ + 12 mới (P1 thêm 9, P2 thêm 3). **Số ca còn phải đóng: 210** = 198 ca cũ chưa PASS (P0 126 · P1 60 · P2 12) + 12 ca mới. Ngoài ra 22 ca PASS phải hồi quy.
+
+### 8.6. Thứ tự thực hiện, phụ thuộc và testcase còn lại theo đợt
+
+```
+Đợt 0 Hạ tầng ─► Đợt 1 Hồi quy nền ─► Đợt 2 AUTH/ACC/RBAC ─► Đợt 3 ROOM/REG/CON + XF-01
+                                                                  │
+                                                                  ▼
+                       Đợt 6 UI/SEC, CI, chốt ◄─ Đợt 5 Hè/JOB/NOT ◄─ Đợt 4 MNT/BIL/trả phòng
+```
+
+Từ đợt 3, người khác module có thể viết song song nếu đợt 0 cung cấp factory tạo dữ liệu ở đúng trạng thái; thứ tự trên là thứ tự **nghiệm thu**. Trong mỗi đợt chạy P0 → P1 → P2. UI-01, 02, 03, 06, 07 viết dần cùng module, chốt ở đợt 6.
+
+**Quy ước cột "Còn phải làm":** `CC` = chưa chạy, làm toàn bộ theo mục 5; `MP` = đã có checkpoint, chỉ ghi phần thiếu nhưng khi đóng ca phải chạy trọn ca trên commit mới. Phần lớn ca MP mới kiểm qua API nên còn thiếu lớp UI.
+
+#### Đợt 0: Hạ tầng (chặn mọi đợt sau)
+
+| # | Việc | Điều kiện xong |
+|---|---|---|
+| 0.1 | Chốt commit/nhánh kiểm thử (đề xuất: `bffc264` hoặc bản đã merge `develop` mới nhất; ghi SHA) | SHA ghi trong metadata lượt chạy |
+| 0.2 | Chọn phương án A/B; dựng database, realm E2E, rào an toàn | Backend health và `/me` đạt; chứng minh không chạm `dms` |
+| 0.3 | Script provision persona + golden dataset + khôi phục | Chạy lại hai lần cho cùng kết quả; không có mật khẩu trong Git |
+| 0.4 | `fixtures/api.ts`, `fixtures/db.ts`, `fixtures/data.ts`, factory theo trạng thái; tách persona; thẻ; project tuần tự; rút gọn bằng chứng | 14 test hiện có xanh; một test API có token xanh |
+| 0.5 | IdP giả và realm phụ cho AUTH-11, 20..24 | Lấy được token sai issuer/audience ký hợp lệ |
+| 0.6 | Chốt G1–G5, BIL-13, kỳ vọng ACC-22 | Mỗi mục có người phụ trách và quyết định: sửa trước, hoãn, hay ghi BLOCKED |
+
+#### Đợt 1: Hồi quy nền và tái kiểm lỗi
+
+1. `mvnw verify` trọn một lượt (ghi số test, lỗi, JaCoCo tầng Service so ngưỡng 60%), `npm run lint`, `npm run build`. Commit hiện có nhiều test hơn lượt 24/11, không dùng lại số 215/318 làm kỳ vọng.
+2. 14 test Playwright, sau đó hồi quy 22 ca PASS cũ (cần viết lại spec; đưa vào bộ repo để không mất lần nữa).
+3. Tái kiểm bốn ca:
+
+| Ca | Hiện trạng | Vai trò/phạm vi | Còn phải làm | Ưu |
+|---|---|---|---|---|
+| SEC-03 | Lỗi, đã sửa | API, mỗi module một vai trò ghi | Như 8.2a, thêm trường lạ, phần tử `null` trong danh sách | P0 |
+| ACC-02 | Lỗi, đã sửa | Student và 3 vai trò | Như 8.2a | P1 |
+| ACC-18 | Lỗi, đã sửa | Admin | Như 8.2a, đủ bộ lọc, ngày cuối, phân trang | P1 |
+| UI-11 | Lỗi, đã sửa | Staff, Admin; 1280 và 900 px | Sidebar/Drawer, DataTable, bộ lọc audit | P1 |
+
+**Cổng ra:** không còn lỗi hồi quy P0/P1 chưa phân loại. Lỗi do nâng Spring Boot/Jackson chặn đăng nhập hoặc ghi dữ liệu thì dừng, sửa xong mới sang đợt 2.
+
+#### Đợt 2: AUTH, ACC, RBAC (53 ca). Phụ thuộc: đợt 1, persona, realm phụ, IdP giả
+
+| Ca | Hiện trạng | Vai trò/phạm vi | Còn phải làm | Ưu |
+|---|---|---|---|---|
+| AUTH-05, 12, 14, 15 | CC | Tài khoản dùng một lần; Admin, Student hai context | Toàn bộ; AUTH-05 kiểm ở cả hai chế độ mật khẩu tạm | P0 |
+| AUTH-08 | MP | 4 vai trò | UI logout đã kiểm một phần: thêm Back, gọi token cũ trực tiếp nhận 401 | P0 |
+| AUTH-09, 10 | MP | Ẩn danh; 4 vai trò × cổng khác | Quay về đúng đích sau đăng nhập; đủ mọi cặp vai trò/cổng, không hiện 403 | P0 |
+| AUTH-11 | MP | Token giả | Token thiếu/sửa claim đã kiểm: thêm sai issuer, audience, hết hạn **ký hợp lệ**, kiểm `requestId` | P0 |
+| AUTH-13 | MP | Student | Đã kiểm ghi đè danh tính, lọc `role`: thêm `role:"ADMIN"` ở body ghi, `mine=false`, mọi route `/me` | P0 |
+| AUTH-06, 16 | CC | Mọi vai trò | Toàn bộ | P1 |
+| AUTH-19, 20, 21, 22, 23 | CC mới | Theo 8.5 | Toàn bộ | P1 |
+| AUTH-04, 24, 25 | CC (24, 25 mới) | Tài khoản dùng một lần; tài khoản ngoài test | Toàn bộ; AUTH-04 gắn `@slow`; AUTH-25 chạy tay | P2 |
+| ACC-05, 07, 09, 10, 13, 14 | CC | Admin; tài khoản mới | Toàn bộ, kiểm cả Keycloak và audit | P0 |
+| ACC-11, 12 | CC | Staff K1, tổng hợp; sinh viên trong/ngoài BR-07 | Toàn bộ (AT-29 chưa có cả test backend trực tiếp) | P0 |
+| ACC-03 | CC | Student, Staff | Toàn bộ | P0 |
+| ACC-01 | MP | Student | Đã sửa điện thoại, liên hệ và tải lại: thêm quê quán, kiểm form nạp dữ liệu cũ | P0 |
+| ACC-16 | MP | Staff | API đã chặn: thêm không có nút Thêm trên UI | P0 |
+| ACC-17 | MP | Admin, Staff K1 | API đọc liên đơn vị đã kiểm: thêm bật quyền trên UI, thu hồi phiên, dashboard, ghi N2 bị 404 | P0 |
+| ACC-06, 08, 15, 19 | CC | Admin | Toàn bộ | P1 |
+| ACC-20, 21, 22 | CC mới | Admin, Staff reset | Theo 8.5; cần khởi động lại backend theo từng cấu hình, chạy riêng | P1 |
+| ACC-23 | CC mới | Hai tài khoản | Theo 8.5 | P2 |
+| RBAC-01, 02, 11 | CC | 4 vai trò; Admin hai context | Toàn bộ | P0 |
+| RBAC-04, 15 | MP | Staff K1, tổng hợp → N2 | Đã kiểm vài thao tác ghi: thêm đủ save, approve, assign, activate, move-out, DELETE cho từng module; dữ liệu không đổi | P0 |
+| RBAC-06 | MP | Student A/B | Đã kiểm một chi tiết và chuyển phòng: thêm hóa đơn, ticket, đơn, cọc, ảnh, `/me` kèm ID | P0 |
+| RBAC-07 | MP | Admin, Staff | API có hiệu lực ngay: thêm UI mất nút, nhiều tài khoản STAFF, khôi phục | P0 |
+| RBAC-09, 10, 14 | MP | Admin, Staff | API (09 có cả UI) đã kiểm một phần: so quyền Admin với danh mục; quyền ghi thiếu READ; lỗi UI; Staff mở URL | P0 |
+| RBAC-16 | MP | Admin | Đã duyệt đơn N2: thêm `BED_UNIT_MISMATCH`, sai trạng thái, actor audit | P0 |
+| RBAC-08, 13 | CC | Admin | Toàn bộ | P1 |
+| RBAC-12 | MP | Admin | API no-op đã kiểm: thêm thao tác UI | P1 |
+
+**Cổng ra:** AT-27..31 có kết quả; mọi ca P0 phân quyền PASS. Có lỗ hổng vượt quyền thì dừng nghiệm thu các đợt sau.
+
+#### Đợt 3: ROOM, REG, CON lõi và XF-01 (54 ca). Phụ thuộc: đợt 2; golden dataset phòng, đợt đăng ký
+
+| Ca | Hiện trạng | Vai trò/phạm vi | Còn phải làm | Ưu |
+|---|---|---|---|---|
+| ROOM-02, 04, 10, 16 | CC | Admin, Staff K1, Student | Toàn bộ | P0 |
+| ROOM-14 | CC, vướng G3 | Student ở A101 | Toàn bộ; bạn cùng phòng/trưởng phòng dự kiến chưa đạt nếu G3 đúng | P0 |
+| ROOM-05, 06, 07, 09, 11 | MP | Staff K1 | Ràng buộc đã kiểm API: thêm UI, lỗi theo trường, nhánh được phép (phòng/loại chưa dùng), lý do bảo trì, đổi giới tính/tòa | P0 |
+| ROOM-12, 13 | MP | Staff K1 | Đếm/phạm vi đã kiểm API: thêm đủ bộ lọc, sort, `size=101`, số giữ/ở tính ra, hiển thị UI | P0 |
+| ROOM-15 | MP | Staff K1 | Đã từ chối người ngoài phòng: thêm thay A bằng B, lịch sử, UI | P0 |
+| ROOM-01, 03, 08, 17 | CC | Admin/Staff | Toàn bộ | P1 |
+| ROOM-18 | CC | Admin/Staff | Mỗi danh mục một vòng CRUD, chạy dạng bảng | P2 |
+| REG-01, 09, 11, 14, 21, 24 | CC | Staff K1, Student; N2 | Toàn bộ | P0 |
+| REG-03, 05, 06, 07 | MP | Student free/đang ở | API đã kiểm: thêm form UI, nhánh PENDING, sửa nháp, điểm ưu tiên đúng trọng số và không lộ cho sinh viên | P0 |
+| REG-10, 13, 17 | MP | Student, Staff | Thêm ẩn nút theo `allowedActions`, thông báo, giường Hỏng, duyệt đơn đã duyệt | P0 |
+| REG-15, 20 | MP | Staff K1, Student | API phân/hủy giữ chỗ đã kiểm: thêm UI, gợi ý giường đúng lọc, hạn kích hoạt, thông báo (G5) | P0 |
+| REG-02, 12, 22, 23 | CC | Staff, Student, Admin | Toàn bộ | P1 |
+| REG-04 | CC | KTV K1 | Toàn bộ | P2 |
+| CON-05, 07, 09 | CC | Student, Staff K1 | Toàn bộ | P0 |
+| CON-01, 02 | MP | Staff K1, N23 | API đã kiểm: thêm UI kích hoạt, số cọc điền sẵn, HOLD → STAY cùng dòng, sổ cọc phía Student | P0 |
+| CON-08, 11, 12, 13 | MP | Student gửi, Staff duyệt | API đã kiểm: thêm UI hai phía, thông báo, lịch sử/đơn giá, đồng thời thật cho CON-13 | P0 |
+| CON-25 | MP | Staff K1 → N2 | Đã chặn kích hoạt: thêm trả phòng, duyệt gia hạn/chuyển | P0 |
+| CON-06, 10, 14, 15, 24 | CC | Student, Staff | Toàn bộ | P1 |
+| XF-01 | CC | Staff + Student, UI trọn luồng | Toàn bộ; vào `@smoke` | P0 |
+
+**Cổng ra:** XF-01 xanh 3 lần trên dữ liệu khôi phục; AT-01, 02, 04, 06, 08, 09, 17, 18, 21, 32, 33 đạt hoặc có lỗi ghi nhận; AT-07 có test tích hợp chèn lỗi.
+
+#### Đợt 4: MNT, BIL, trả phòng (51 ca). Phụ thuộc: đợt 3 (hợp đồng ACTIVE, trưởng phòng, sổ cọc); G1, G2, G4
+
+| Ca | Hiện trạng | Vai trò/phạm vi | Còn phải làm | Ưu |
+|---|---|---|---|---|
+| MNT-07, 13, 14 | CC | Student, Staff, KTV | Toàn bộ | P0 |
+| MNT-01, 02, 03 | MP | Student ở/không ở | API đã kiểm: thêm UI, 3 ảnh đủ định dạng, mọi nhánh ảnh lỗi, không còn file trên đĩa | P0 |
+| MNT-05, 06, 08, 09, 10 | MP | Staff K1, KTV hai đơn vị | API đã kiểm: thêm UI từng cổng, KTV khác 404, đủ chuyển trạng thái sai, từ chối nghiệm thu có lý do | P0 |
+| MNT-15, 16 | MP | Staff; 3 sinh viên | API chia cọc/rollback đã kiểm: thêm UI, đúng 33.333/33.333/33.334, hạn bù, thông báo, bỏ người có lý do | P0 |
+| MNT-19 | MP | Chủ ticket, người khác, ẩn danh | Đã kiểm token và phạm vi: thêm đủ ma trận 8.4 | P0 |
+| MNT-11, 12, 17 | CC | Staff | Toàn bộ | P1 |
+| MNT-04 | MP | Student | Quy tắc đã kiểm API: thêm UI, giữ ảnh/vị trí | P1 |
+| MNT-20 | CC | Student | Toàn bộ | P2 |
+| BIL-02, 17, 24 | CC | Staff K1/N23, Student | Toàn bộ; BIL-17 cần sinh viên có hóa đơn ở hai đơn vị | P0 |
+| BIL-03, 08, 11, 15, 16 | MP | Staff | API đã kiểm: thêm UI, xem trước, phòng thiếu chỉ số, thông tin người nộp, ba thao tác trên hóa đơn PAID | P0 |
+| BIL-09 | MP, vướng G2 | Trưởng phòng, thành viên, phòng khác | Quyền đọc đã kiểm: thêm thông báo trưởng phòng | P0 |
+| BIL-12, 14 | MP | Staff | API phát hành/không trùng đã kiểm: thêm UI, vào giữa kỳ, chuyển phòng giữa kỳ | P0 |
+| BIL-21, 22 | MP | Student, Staff | Số dư và bù đã kiểm API: thêm UI sổ cọc chỉ đọc, gọi ghi trực tiếp, bù hai lần | P0 |
+| BIL-01, 10, 18, 25, 27 | CC (25 vướng G4; 10 vướng G2) | Staff, Student | Toàn bộ | P1 |
+| BIL-04, 06, 19 | MP | Staff, Admin | Thêm nhảy kỳ, khóa sửa khi có kỳ sau, UI; sửa/xóa hóa đơn MANUAL và ISSUED | P1 |
+| BIL-07 | CC | Staff | Toàn bộ | P2 |
+| BIL-20 | CC, vướng G1 | Staff | BLOCKED đến khi có chức năng | P2 |
+| CON-16, 17, 18, 19 | CC; riêng 17 là MP | Staff K1, Student | Toàn bộ; CON-17 đã trả sớm bằng API: thêm UI, trạng thái TERMINATED | P0 |
+| CON-20, 22 | CC | Staff, Student | Toàn bộ | P1 |
+| CON-23 | CC | Staff | Toàn bộ | P2 |
+| XF-02 | CC | Staff, KTV, Student | Toàn bộ, đối chiếu tiền bằng số nguyên | P0 |
+| XF-04 | CC | Staff, Student | Toàn bộ | P1 |
+
+**Cổng ra:** số tiền khớp tuyệt đối ở UI và API/CSDL; AT-10, 11, 13..16, 19, 20, 22 có kết quả.
+
+#### Đợt 5: Hè, tác vụ định kỳ, thông báo, dashboard (27 ca). Phụ thuộc: đợt 3, 4; cron mỗi phút; dữ liệu "đang trong hè"; chạy tuần tự
+
+| Ca | Hiện trạng | Vai trò/phạm vi | Còn phải làm | Ưu |
+|---|---|---|---|---|
+| SUM-02, 04, 06, 08 | MP | Student, Staff K1 | API đã kiểm: thêm UI, nhánh bị từ chối, hóa đơn hè, phiếu gửi đồ, giường cũ đã có người | P0 |
+| SUM-01, 03, 07 | MP | Staff, Student | Thêm thông báo đúng đơn vị, sửa lựa chọn bị từ chối, UI | P1 |
+| SUM-05, 09 | CC | Staff | Toàn bộ | P1 |
+| BIL-13 | BC | Staff | Gỡ theo 8.2b rồi chạy trọn | P0 |
+| BIL-23 | CC | Student, Staff | Toàn bộ | P0 |
+| JOB-05 | MP | SYSTEM | Đã có một thông báo nhắc: thêm lượt hai không trùng, khoản đã bù không nhắc, danh sách Staff | P0 |
+| JOB-02, 06 | CC | SYSTEM, Admin | Toàn bộ; khôi phục `system_config` trong `finally` | P1 |
+| JOB-07 | CC | SYSTEM | Cần cách tạo bản ghi lỗi an toàn; nếu không có thì dựa test tích hợp và ghi rõ chưa kiểm E2E | P2 |
+| NOT-07 | CC | Staff K1 | Toàn bộ, số kỳ vọng tính từ dữ liệu nguồn | P0 |
+| NOT-03, 04 | MP | Student A101/A102 | API đã kiểm: thêm hộp thư UI, bộ đếm, đánh dấu của người khác bị chặn | P0 |
+| NOT-01, 06 | MP | Staff K1 | Thêm đủ 4 phạm vi (gồm tầng), UI, thông báo hệ thống không sửa/xóa | P1 |
+| NOT-02, 08 | CC | Staff tổng hợp, Admin | Toàn bộ | P1 |
+| NOT-05 | CC, vướng G2 | Người liên quan | Mỗi sự kiện đúng một thông báo; kiểm nghi vấn G5 | P1 |
+| NOT-09 | CC | Staff | Toàn bộ | P2 |
+| XF-03, 05, 06 | CC | Nhiều vai trò | Toàn bộ; XF-05 theo quyết định G5 và luồng phân lại hợp lệ ở SRS mục 10.1 | P1 |
+
+**Cổng ra:** job chạy lại không đổi kết quả; AT-05, 23..26, 28 có kết quả.
+
+#### Đợt 6: UI/SEC xuyên suốt, hiệu năng, CI, chốt (21 ca)
+
+| Ca | Hiện trạng | Vai trò/phạm vi | Còn phải làm | Ưu |
+|---|---|---|---|---|
+| UI-01 | MP | Staff, Admin | Đã lưu nguyên trạng loại phòng, phòng, học kỳ: thêm đợt, đơn giá, giá trị `false`/`0`, các resource còn lại theo bảng | P0 |
+| UI-09 | MP | Student, 360×740 | Đã render: thêm không cuộn ngang và thao tác thật (nộp đơn, gửi ticket, gia hạn) | P0 |
+| UI-02, 03, 05, 06, 07 | CC | Theo từng cổng | Toàn bộ, chạy dạng bảng theo resource trong `resources.ts` | P0 |
+| UI-10, 13 | MP | KTV; 4 vai trò | Thêm cập nhật tiến độ ở 360 px; theo dõi `console.error` trên mọi luồng smoke | P1 |
+| UI-08 | CC | Mọi cổng | Toàn bộ | P1 |
+| UI-15 | CC mới | 4 vai trò | Theo 8.5 | P1 |
+| UI-12, 14 | CC | Mọi cổng | Toàn bộ; cần thêm công cụ axe (thêm phụ thuộc phải được duyệt) | P2 |
+| SEC-01 | CC | Student → Staff/KTV | Payload vô hại, chỉ trên môi trường E2E | P0 |
+| SEC-02 | MP | API | Đã thử `q`: thêm `sort` và trường văn bản, không phá hủy dữ liệu | P0 |
+| SEC-04, 05 | MP | Mọi vai trò | Thêm IndexedDB, cookie, `sessionStorage` sau liên kết social; response, audit, log sau tạo/reset/import | P0 |
+| SEC-07 | MP | Ẩn danh + 4 vai trò | Mới kiểm ẩn danh ghi: chạy bảng endpoint theo 8.4 | P0 |
+| SEC-06, 08 | SEC-06 MP, SEC-08 CC | API; bản build | Đủ 401/403/404/409; quét bundle (lượt cũ có file quét nhưng ca chưa được ghi nhận chạy) | P1 |
+| BIL-26 | CC | Dữ liệu ~1.500 sinh viên, database riêng | Đo phát hành < 30 giây, ghi cấu hình máy | P2 |
+
+Việc kèm theo: job `e2e` trong CI (phương án A), chạy toàn bộ 3 lần liên tiếp trên môi trường sạch, hồi quy toàn bộ trên SHA cuối, cập nhật ma trận truy vết và báo cáo.
+
+**Ngoài số ca E2E, cần lập việc riêng nếu muốn nghiệm thu đủ NFR:** tải 100 người dùng (NFR-PER-01, k6/JMeter), sao lưu và phục hồi, thử với người dùng thật (NFR-USA), kiểm cấu hình TLS/production. Chưa có kết quả thì ghi "chưa kiểm".
+
+### 8.7. Tiêu chí đạt
+
+**Trạng thái một testcase** (giữ như lượt 24/11): `PASS` = đủ mọi kỳ vọng ở đúng lớp yêu cầu (ca `UI+API` phải đủ cả hai, test backend không thay lớp UI); `MOT_PHAN`; `FAIL` (ghi phân loại: lỗi sản phẩm, test, đặc tả, môi trường); `BLOCKED` (ghi tiền điều kiện thiếu và người gỡ); `CHUA_CHAY`. Test bị `skip` do thiếu biến môi trường **không** được tính là đạt; lượt nghiệm thu phải 0 skip ngoài danh sách đã nêu lý do.
+
+**Mức lỗi:** P0 = vượt quyền, sai tiền, mất/sai dữ liệu, không đăng nhập hoặc hỏng luồng lõi; P1 = sai quy tắc nghiệp vụ có cách đi vòng; P2 = giao diện, mục Should/Could.
+
+| Cổng | Điều kiện |
+|---|---|
+| Merge nhánh `feature/account-social-login` (đề xuất tối thiểu) | Đợt 1 xong; AUTH-01, 05, 14, 15, 19..23; ACC-05, 10, 14, 20..22; SEC-05; UI-15 không còn FAIL P0/P1; CI xanh |
+| Mọi PR vào `develop` (sau khi có CI) | `@smoke` dưới 5 phút, xanh |
+| Đóng một đợt | 100% P0 của đợt PASS, hoặc có lỗi/BLOCKED được người phụ trách chấp nhận bằng văn bản; mọi P1 đã chạy |
+| Nghiệm thu, merge vào `main` | 100% P0 PASS; ≥ 95% P1 PASS, không còn lỗi P1 chưa có quyết định; 33 AT đạt (AT-03, AT-07 theo test tích hợp); P2 đã chạy hoặc ghi hoãn; xanh 3 lần liên tiếp cùng SHA; `mvnw verify`, lint, build xanh; JaCoCo Service ≥ 60% |
+
+Ca phải chạy trên **cùng SHA** của lượt chốt. Test chỉ xanh nhờ retry ghi là flaky, không tính vào 3 lượt liên tiếp.
+
+### 8.8. Lưu bằng chứng
+
+- Mỗi lượt một thư mục `Docs/04 Testing/e2e-artifacts-<yyyyMMdd>[-<đợt>]/`; không ghi đè lượt cũ.
+- Tối thiểu: `execution-metadata.json` (SHA, nhánh, thời gian, phương án môi trường, phiên bản, lệnh, **không có giá trị secret**), `coverage-summary.json` (mỗi mã ca một trạng thái), `findings.json` (mã lỗi tiếp từ DEF-04, bước tái hiện, `requestId`, ca liên quan), tóm tắt kết quả Playwright/surefire, ảnh đã soát cho ca P0 và mọi ca FAIL.
+- Ca tiền/trạng thái lưu cả giá trị UI và giá trị đọc lại từ API/CSDL. Ca đồng thời lưu mã phản hồi của cả hai request và số bản ghi sau đó.
+- **Trace, video, HAR, `storageState`, log thô có thể chứa token, cookie, mật khẩu đã nhập.** Giữ ở thư mục bị Git bỏ qua; chỉ đưa vào repo bản đã lược. Không chụp hộp thoại mật khẩu tạm. Quét secret (gồm cả bên trong file zip) trước khi commit, soát ảnh bằng mắt; dữ liệu phải là dữ liệu giả.
+- Đặt tên ảnh/log bắt đầu bằng mã ca. Sau mỗi đợt cập nhật bảng 7.4 và báo cáo tại `Docs/00 Project Management/Reports/` theo mẫu.
+
+### 8.9. Ước lượng công và phân công
+
+Đơn vị: **ngày-người** tập trung (khoảng 6 giờ). Giả định: người làm đã biết module; gồm viết spec, chạy, phân loại lỗi, lưu bằng chứng; **không gồm công sửa lỗi sản phẩm hay làm chức năng G1–G5**. Đây là ước lượng thô, hiệu chỉnh sau đợt 3 bằng tốc độ thực tế.
+
+| Đợt | Số ca cần đóng | Ngày-người | Chủ trì đề xuất |
+|---|---:|---:|---|
+| 0 Hạ tầng | — | 5–7 | TV1 + một người frontend |
+| 1 Hồi quy, tái kiểm (gồm viết lại 22 ca cũ) | 4 | 4–6 | TV1, mỗi người hỗ trợ module mình |
+| 2 AUTH/ACC/RBAC | 53 | 12–16 | TV1 |
+| 3 ROOM/REG/CON | 54 | 13–17 | TV2 (ROOM), TV3 (REG, CON) |
+| 4 MNT/BIL/trả phòng | 51 | 13–17 | TV4 (MNT, trả phòng), TV5 (BIL) |
+| 5 Hè/JOB/NOT | 27 | 7–9 | TV3, TV4, TV5 |
+| 6 UI/SEC/hiệu năng | 21 | 6–8 | Cả nhóm |
+| CI, ổn định 3 lượt, báo cáo | — | 3–5 | TV1 |
+| **Cộng** | **210** | **63–85** | |
+| Dự phòng tái kiểm sau sửa lỗi (khoảng 20%) | | 13–17 | |
+| **Tổng** | | **76–102** | |
+
+Phân công theo mục 13.1 của tài liệu đề xuất đề tài là gợi ý, cần nhóm xác nhận. Nếu 5 người làm toàn thời gian tập trung, khối lượng tương đương khoảng 3–4 tuần; làm bán thời gian thì lâu hơn tương ứng.
+
+**Khi thiếu thời gian, thu hẹp theo thứ tự:** (1) đợt 0 và 1; (2) cổng merge nhánh hiện tại ở 8.7; (3) `@smoke`: đăng nhập 4 vai trò, RBAC-03, REG-18, CON-01, XF-01; (4) P0 phân quyền và tiền; (5) P0 còn lại; sau đó mới đến P1, P2. Gói tối thiểu (1)–(4) ước khoảng 30–40 ngày-người và **không** đủ để tuyên bố đã nghiệm thu.
+
+### 8.10. Rủi ro bổ sung (cùng với bảng 7.2)
+
+| Rủi ro | Ảnh hưởng | Cách giảm |
+|---|---|---|
+| Docker không chạy | Testcontainers và CI-giống-local không chạy được | Phương án B cho local; GitHub Actions có Docker để đối chiếu |
+| Nâng Spring Boot 4.2.0/Jackson 3 gây hồi quy | Kết quả PASS cũ không còn đúng | Đợt 1 chạy trọn trước khi viết thêm |
+| Nhánh chưa merge, `develop` tiếp tục đổi | Bằng chứng gắn SHA cũ | Ghi SHA; hồi quy lại sau merge; chạy chốt trên SHA cuối |
+| Mất hạ tầng test lần nữa | Phải viết lại | Spec, fixture, script provision phải nằm trong repo (không kèm secret), commit khi được yêu cầu |
+| Chức năng còn thiếu (G1–G5) | Không đạt được 100% P0 (BIL-09, ROOM-14) và một số AT | Chốt ở đợt 0, tách việc phát triển khỏi việc test |
+| Keycloak khóa tạm, token 5 phút, phiên thu hồi | Ca khác đỏ dây chuyền, `storageState` cũ | Tài khoản dùng một lần cho ca phá phiên; không dùng persona chung; tạo lại phiên khi cần |
+| Test đổi dữ liệu toàn cục (ma trận, cấu hình, cọc tòa, đơn giá) | Ca song song hỏng | Project tuần tự, khôi phục trong `finally` |
+| Phụ thuộc ngày chạy (học kỳ, hè, quá hạn, đầu tháng) | Đỏ theo lịch | Dữ liệu tương đối; ghi ngày chạy |
+| Secret lọt qua trace/ảnh/log | Lộ thông tin trong repo | Quy tắc 8.8; mật khẩu tạm cố định chỉ dùng giá trị riêng của môi trường E2E |
+| Google/Microsoft cần tài khoản và cấu hình thật | AUTH-25 bị chặn | IdP giả cho tự động; người dùng chạy tay phần thật |

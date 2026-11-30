@@ -1,0 +1,120 @@
+{
+  "main": [
+    {
+      "id": "E2E-ACC-05",
+      "subcase": "create-staff-once",
+      "expected": "Mật khẩu tạm trả một lần; không có trong GET, danh sách, audit",
+      "status": "PASS",
+      "actual": "{\"created\":true,\"leak\":false}"
+    },
+    {
+      "id": "E2E-ACC-21",
+      "subcase": "random-when-unset",
+      "expected": "Để trống cấu hình: các mật khẩu tạm khác nhau",
+      "status": "PASS",
+      "actual": "{\"distinct\":true}"
+    },
+    {
+      "id": "E2E-ACC-06",
+      "subcase": "staff-without-unit",
+      "expected": "Tạo STAFF thiếu đơn vị bị từ chối, không tạo tài khoản",
+      "status": "FAIL",
+      "actual": "HTTP 404"
+    },
+    {
+      "id": "E2E-AUTH-05",
+      "subcase": "forced-change",
+      "expected": "Mật khẩu tạm: không cấp token, đăng nhập UI bị buộc đổi",
+      "status": "PASS",
+      "actual": "{\"grant\":\"Account is not fully set up\",\"forcedPage\":true}"
+    },
+    {
+      "id": "E2E-AUTH-06",
+      "subcase": "password-policy",
+      "expected": "Từ chối 7 ký tự, chỉ chữ, 65 ký tự, trùng mật khẩu cũ; hợp lệ thì vào cổng Staff",
+      "status": "PASS",
+      "actual": "{\"rejected\":4,\"landed\":\"/staff/dashboard\"}"
+    },
+    {
+      "id": "E2E-AUTH-14",
+      "subcase": "lock-revokes",
+      "expected": "Khóa: token cũ bị chặn, không đăng nhập mới; mở khóa: token cũ vẫn bị chặn, đăng nhập mới được",
+      "status": "PASS",
+      "actual": "{\"during\":403,\"after\":401,\"freshHttp\":200}"
+    },
+    {
+      "id": "E2E-ACC-09",
+      "subcase": "lock-audit",
+      "expected": "Mỗi thao tác khóa/mở khóa có đúng một bản ghi audit",
+      "status": "PASS",
+      "actual": "[{\"action\":\"USER_LOCK\",\"n\":1},{\"action\":\"USER_UNLOCK\",\"n\":1}]"
+    },
+    {
+      "id": "E2E-AUTH-15",
+      "subcase": "reset-revokes-all",
+      "expected": "Reset: cả hai phiên bị chặn; mật khẩu cũ không dùng được; mật khẩu tạm bắt đổi",
+      "status": "PASS",
+      "actual": "{\"oldSessions\":[401,401],\"tempGrant\":\"Account is not fully set up\"}"
+    },
+    {
+      "id": "E2E-AUTH-12",
+      "subcase": "unlinked-subject",
+      "expected": "Trùng username nhưng subject chưa liên kết: IDENTITY_NOT_LINKED",
+      "status": "PASS",
+      "actual": "{\"http\":403,\"errorCode\":\"IDENTITY_NOT_LINKED\",\"linked\":false}"
+    },
+    {
+      "id": "E2E-ACC-12",
+      "subcase": "out-of-scope-reset",
+      "expected": "Staff N2+N3, Staff tổng hợp và Staff K1 không reset được sinh viên ngoài phạm vi BR-07",
+      "status": "PASS",
+      "actual": "{\"staffN23->student\":404,\"cross->female\":404,\"staff->female\":404}"
+    },
+    {
+      "id": "E2E-AUTH-19",
+      "subcase": "no-social-config",
+      "expected": "Không cấu hình: trang Keycloak không có nút ngoài, Hồ sơ không có thẻ liên kết",
+      "status": "PASS",
+      "actual": "{\"keycloakSocialButtons\":0,\"profileCard\":0}"
+    },
+    {
+      "id": "E2E-UI-15",
+      "subcase": "modal-layout",
+      "expected": "Hộp thoại sửa phòng/loại phòng ở 1440/768/360: không tràn ngang, tối đa 4 cột, 360 một cột, nút Lưu tới được",
+      "status": "PASS",
+      "actual": "[{\"route\":\"/staff/rooms\",\"width\":1440,\"columns\":4,\"overflow\":false,\"bodyWidth\":1272},{\"route\":\"/staff/rooms\",\"width\":768,\"columns\":2,\"overflow\":false,\"bodyWidth\":736},{\"route\":\"/staff/rooms\",\"width\":360,\"columns\":1,\"overflow\":false,\"bodyWidth\":336},{\"route\":\"/staff/room-types\",\"width\":1440,\"columns\":4,\"overflow\":false,\"bodyWidth\":1272},{\"route\":\"/staff/room-types\",\"width\":768,\"columns\":2,\"overflow\":false,\"bodyWidth\":736},{\"route\":\"/staff/room-types\",\"width\":360,\"columns\":1,\"overflow\":false,\"bodyWidth\":336}]"
+    },
+    {
+      "id": "E2E-BIL-09",
+      "subcase": "invoice-notification",
+      "expected": "Phát hành hóa đơn phải tạo thông báo (FR-BIL-04, FR-NOT-04)",
+      "status": "FAIL",
+      "actual": "CSDL có 6 hóa đơn (gồm các đợt phát hành điện nước và phí phòng của bộ API) nhưng có 0 thông báo hóa đơn"
+    },
+    {
+      "id": "E2E-ROOM-14",
+      "subcase": "my-room-detail",
+      "expected": "Phòng của tôi có bạn cùng phòng và trưởng phòng (FR-ROOM-08)",
+      "status": "FAIL",
+      "actual": "API chỉ trả các trường: id, roomCode, bedCode, buildingCode, assignmentKind, priceMain, priceSummer"
+    }
+  ],
+  "configuredPassword": [
+    {
+      "id": "E2E-ACC-20",
+      "subcase": "create-and-reset-use-config",
+      "expected": "Tạo và reset trả đúng mật khẩu cấu hình, vẫn buộc đổi, không có trong GET/audit",
+      "status": "PASS",
+      "actual": "{\"bothUseConfigured\":true,\"tokenBeforeChange\":\"Account is not fully set up\",\"leak\":false}"
+    }
+  ],
+  "invalidPassword": [
+    {
+      "id": "E2E-ACC-22",
+      "subcase": "invalid-configured-password",
+      "expected": "Tạo bị từ chối rõ (4xx), không để lại tài khoản mồ côi ở DMS và Keycloak",
+      "status": "FAIL",
+      "actual": "HTTP 503 IDENTITY_UNAVAILABLE; dms=0 keycloak=0"
+    }
+  ]
+}
