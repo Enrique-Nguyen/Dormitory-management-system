@@ -40,6 +40,8 @@ export interface CrudColumn {
   key: string
   label: string
   format?: CrudColumnFormat
+  /** Nhãn riêng của cột khi mã giá trị trùng với mã ở nghiệp vụ khác. */
+  valueLabels?: Record<string, string>
   align?: 'left' | 'center' | 'right'
 }
 

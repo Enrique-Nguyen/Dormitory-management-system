@@ -205,6 +205,9 @@ public final class DmsConstants {
         public static final String NOTE = "note";
 
         public static final String MANAGEMENT_UNIT_ID = "managementUnitId";
+        public static final String LEADER_NAME = "leaderName";
+        public static final String ASSIGNMENT_KIND = "assignmentKind";
+        public static final String ROOMMATE_NAMES = "roommateNames";
         public static final String USERNAME = "username";
         public static final String HOMETOWN = "hometown";
         public static final String THEME_MODE = "themeMode";
@@ -1385,6 +1388,31 @@ public final class DmsConstants {
                 ALL + "|" + UNIT + "|" + BUILDING + "|" + FLOOR + "|" + ROOM;
 
         private NotificationScope() {}
+    }
+
+    /** Quy tắc tài khoản kiểm được tại DMS, khớp passwordPolicy của realm mẫu. */
+    public static final class AccountPolicy {
+        /** 8–64 ký tự, có ít nhất một chữ cái và một chữ số. */
+        public static final String PASSWORD_PATTERN = "(?=.*[A-Za-z])(?=.*[0-9]).{8,64}";
+        /** Không ghép giá trị cấu hình vào thông báo để tránh lộ mật khẩu qua log. */
+        public static final String DEFAULT_PASSWORD_INVALID =
+                "DMS_DEFAULT_PASSWORD không đạt chính sách: cần 8-64 ký tự, có chữ và số."
+                        + " Sửa giá trị hoặc để trống để sinh ngẫu nhiên.";
+
+        private AccountPolicy() {}
+    }
+
+    /** Nội dung thông báo hệ thống tự sinh, khai một nơi để listener dùng chung. */
+    public static final class NotificationText {
+        public static final String INVOICE_ROOM_FEE = "phí phòng";
+        public static final String INVOICE_UTILITY = "điện nước";
+        /** Tham số: loại hóa đơn, mã hóa đơn. */
+        public static final String INVOICE_TITLE = "Hóa đơn %s mới %s";
+        /** Tham số: số tiền đã định dạng, hạn đóng. */
+        public static final String INVOICE_BODY =
+                "Số tiền %s đ, hạn đóng %s. Vui lòng mở mục Hóa đơn để xem chi tiết.";
+
+        private NotificationText() {}
     }
 
     /** Nguồn thông báo dùng để dựng liên kết tới nghiệp vụ. */

@@ -49,7 +49,7 @@ API giữ tiền tố `/api`, dùng `/search-by-page` và `/save-or-update` theo
 - Lưu: POST `<writeBase>/save-or-update`, body phẳng `{ "id": null, ...các trường tạo mới }` để thêm; `{ "id": 15, ...các trường cần sửa }` để cập nhật. Không dùng URL `/{id}` hay PATCH cho lưu CRUD. HTTP **200 cho cả tạo và sửa**; ID không dương trả 400, ID không tồn tại/ngoài phạm vi trả 404, không tự tạo thay cho bản ghi sửa bị mất.
 - Các nhóm units/buildings/priority-categories đọc từ `/api/<resource>/search-by-page` nhưng ghi `/api/admin/<resource>/save-or-update`. Users đọc/ghi `/api/admin/users/...`. Sinh viên đọc `/api/students/...` hoặc `/api/admin/students/...`; Admin tạo/sửa tại `/api/admin/students/save-or-update`, Staff chỉ sửa tại `/api/students/save-or-update` trong phạm vi được cấp.
 - `saveOrUpdate` là một hàm public trong Service interface/Impl cho mỗi luồng CRUD. Controller khai OR CREATE/UPDATE; Impl kiểm tra chính xác quyền CREATE nếu ID trống hoặc UPDATE nếu có ID, rồi giữ scope/trạng thái/transaction/audit. Giao diện vẫn kiểm quyền Thêm/Sửa riêng.
-- Mật khẩu tạm khi tạo/đặt lại lấy từ `DMS_DEFAULT_PASSWORD` (đặt trong `backend/data/local-run/keycloak.env.local` hoặc `DMS/.env`, không commit; phải đạt passwordPolicy của Keycloak); để trống thì sinh ngẫu nhiên. Tài khoản cấp lần đầu bằng bootstrap vẫn dùng mật khẩu ngẫu nhiên.
+- Mật khẩu tạm khi tạo/đặt lại lấy từ `DMS_DEFAULT_PASSWORD` (đặt trong `backend/data/local-run/keycloak.env.local` hoặc `DMS/.env`, không commit; phải đạt passwordPolicy của Keycloak); để trống thì sinh ngẫu nhiên. Giá trị khác rỗng mà không đạt 8–64 ký tự có chữ và số thì backend dừng lúc khởi động; quy tắc không dùng lại mật khẩu cũ chỉ Keycloak kiểm được. Tài khoản cấp lần đầu bằng bootstrap vẫn dùng mật khẩu ngẫu nhiên.
 - Tạo tài khoản/sinh viên trả `{userId,temporaryPassword}` một lần như trước; sửa trả Profile/StudentMap. Không đưa mật khẩu tạm vào cache hồ sơ hay audit. Các resource khác trả dữ liệu sau khi lưu.
 - Sửa chữa giữ multipart: POST `/api/maintenance-requests/save-or-update`, phần JSON `data` chứa `id` và nội dung, phần `photos` cho ảnh khi tạo. Khi sửa chỉ đổi nội dung ticket OPEN, giữ ảnh/vị trí; không làm mất ảnh cũ.
 - Giường: POST `/api/beds/save-or-update` với `{id,roomId,code}`; tạo cần roomId, sửa không đổi phòng nguồn. DELETE và POST đổi trạng thái giữ endpoint riêng.
@@ -70,7 +70,8 @@ Phạm vi hiện tại gồm khung CRUD, tài khoản/RBAC/Excel/audit, bốn jo
 
 Các giới hạn cụ thể liên quan đến chỗ ở và chuyển phòng:
 - Chưa phân lại giường đầu HK1 (`storageRecordId` trong API giường trống chưa triển khai, FR-CON-12 ngoài phạm vi hiện tại).
-- `GET /api/me/room` (nằm trong `OverviewController`, module notification) hiện chỉ trả phòng và giường cơ bản của sinh viên, chưa trả danh sách bạn cùng phòng và trưởng phòng theo FR-ROOM-08.
+- `POST /api/me/room/search-by-page` (`OverviewController`, module notification) trả thêm `leaderName` và `roommateNames` cho sinh viên đang ở (FR-ROOM-08).
+- Phát hành hóa đơn phát sự kiện `InvoicesIssuedEvent`; `InvoiceNotificationListener` tạo thông báo sau commit. Chưa đo thời gian khi phát hành khoảng 1.500 hóa đơn (NFR-PER-02).
 - TV3 cần gọi `occupyHold` / `convertHoldToStay` / `release` từ `BedOccupancyService` khi triển khai các luồng phân giường cho đơn đăng ký, kích hoạt hợp đồng và làm thủ tục trả phòng.
 
 Hợp đồng và hóa đơn chỉ sửa/xóa hồ sơ còn đủ điều kiện nêu trên. Lịch sử, audit và sổ cọc chỉ đọc. Xóa đơn đăng ký/ticket trên giao diện là hủy để giữ lịch sử. React không đưa các luồng xử lý chi tiết vào màn CRUD. Những endpoint xử lý đã có từ bước dựng backend được giữ lại, không mở rộng thêm.

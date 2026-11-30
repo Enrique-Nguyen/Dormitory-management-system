@@ -189,6 +189,10 @@ public class UserServiceImpl implements UserService {
         guard.requirePermission(Permission.USER_CREATE);
         boolean unitRole = input.role().equals(Role.STAFF) || input.role().equals(Role.TECHNICIAN);
         if (unitRole) {
+            if (input.managementUnitId() == null) {
+                throw BusinessException.invalid(
+                        ApiField.MANAGEMENT_UNIT_ID, ValidationMessage.UNIT_REQUIRED_FOR_ROLE);
+            }
             references.requireUnit(input.managementUnitId());
         } else if (input.managementUnitId() != null) {
             throw BusinessException.invalid(ApiField.MANAGEMENT_UNIT_ID, ValidationMessage.ADMIN_NO_UNIT);
@@ -446,7 +450,12 @@ public class UserServiceImpl implements UserService {
                 p == null ? null : StudentCatalogReferences.label(catalogs, Catalog.FACULTIES, p.getFacultyId()),
                 p == null ? null : StudentCatalogReferences.label(catalogs, Catalog.COHORTS, p.getCohortId()),
                 p == null ? null : StudentCatalogReferences.label(catalogs, Catalog.HOMETOWNS, p.getHometownId()),
-                p == null ? null : p.getEmergencyContact());
+                p == null ? null : p.getEmergencyContact(),
+                u.getManagementUnitId() == null
+                        ? null
+                        : references
+                                .unitNames(List.of(u.getManagementUnitId()))
+                                .get(u.getManagementUnitId()));
     }
 
     private AppUser findUserById(Long id) {

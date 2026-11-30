@@ -1,5 +1,6 @@
 package vn.edu.tlu.dms.billing.service.impl;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -10,6 +11,7 @@ import vn.edu.tlu.dms.account.service.AccountReferenceService;
 import vn.edu.tlu.dms.billing.api.InvoiceDtos;
 import vn.edu.tlu.dms.billing.domain.Invoice;
 import vn.edu.tlu.dms.billing.domain.InvoiceItem;
+import vn.edu.tlu.dms.billing.domain.InvoicesIssuedEvent;
 import vn.edu.tlu.dms.billing.repository.InvoiceItemRepository;
 import vn.edu.tlu.dms.billing.repository.InvoiceRepository;
 import vn.edu.tlu.dms.billing.service.InvoiceService;
@@ -77,6 +79,7 @@ public class InvoiceServiceImpl implements InvoiceService {
     private final ConfigService config;
     private final AuditService audit;
     private final RoomReferenceService rooms;
+    private final ApplicationEventPublisher events;
 
     public InvoiceServiceImpl(
             InvoiceRepository invoices,
@@ -88,7 +91,9 @@ public class InvoiceServiceImpl implements InvoiceService {
             StatusHistoryService historyService,
             ConfigService config,
             AuditService audit,
-            RoomReferenceService rooms) {
+            RoomReferenceService rooms,
+            ApplicationEventPublisher events) {
+        this.events = events;
         this.invoices = invoices;
         this.items = items;
         this.currentUser = currentUser;
@@ -329,6 +334,7 @@ public class InvoiceServiceImpl implements InvoiceService {
                                                 ((Number) row.get("student_id")).longValue()))
                         .toList();
 
+        var issued = new ArrayList<InvoicesIssuedEvent.IssuedInvoice>();
         int created = 0;
         int skipped = 0;
         long totalAmount = 0L;
@@ -399,6 +405,7 @@ public class InvoiceServiceImpl implements InvoiceService {
                     InvoiceStatus.UNPAID,
                     actor.id(),
                     "Phát hành hóa đơn phí phòng học kỳ " + semesterName);
+            issued.add(toIssuedInvoice(invoice));
 
             created++;
             totalAmount += price;
@@ -413,6 +420,7 @@ public class InvoiceServiceImpl implements InvoiceService {
                 null,
                 Map.of("type", InvoiceType.ROOM_FEE, "semesterId", semesterId, "result", result),
                 null);
+        publishIssued(issued);
         return result;
     }
 
@@ -504,6 +512,7 @@ public class InvoiceServiceImpl implements InvoiceService {
         args.add(billingMonth);
         List<Map<String, Object>> roomRows = jdbc.queryForList(sql, args.toArray());
 
+        var issued = new ArrayList<InvoicesIssuedEvent.IssuedInvoice>();
         int created = 0;
         int skipped = 0;
         long totalAmount = 0L;
@@ -607,6 +616,7 @@ public class InvoiceServiceImpl implements InvoiceService {
                     InvoiceStatus.UNPAID,
                     actor.id(),
                     "Phát hành hóa đơn điện nước kỳ " + billingMonth);
+            issued.add(toIssuedInvoice(invoice));
 
             created++;
             totalAmount += total;
@@ -626,7 +636,27 @@ public class InvoiceServiceImpl implements InvoiceService {
                 null,
                 auditValue,
                 null);
+        publishIssued(issued);
         return result;
+    }
+
+    /** Lấy dữ liệu tối thiểu của hóa đơn vừa tạo cho sự kiện thông báo. */
+    private InvoicesIssuedEvent.IssuedInvoice toIssuedInvoice(Invoice invoice) {
+        return new InvoicesIssuedEvent.IssuedInvoice(
+                invoice.getId(),
+                invoice.getCode(),
+                invoice.getType(),
+                invoice.getStudentId(),
+                invoice.getRoomId(),
+                invoice.getTotalAmount(),
+                invoice.getDueDate());
+    }
+
+    /** Phát một sự kiện cho cả đợt; đợt không tạo hóa đơn nào thì không phát. */
+    private void publishIssued(List<InvoicesIssuedEvent.IssuedInvoice> issued) {
+        if (!issued.isEmpty()) {
+            events.publishEvent(new InvoicesIssuedEvent(List.copyOf(issued)));
+        }
     }
 
     private Invoice findAccessibleInvoice(Long id) {

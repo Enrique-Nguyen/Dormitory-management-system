@@ -3,6 +3,9 @@ package vn.edu.tlu.dms.notification.service.impl;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import vn.edu.tlu.dms.account.service.AccountReferenceService;
+import vn.edu.tlu.dms.common.constants.DmsConstants.ApiField;
+import vn.edu.tlu.dms.common.constants.DmsConstants.AssignmentKind;
 import vn.edu.tlu.dms.common.constants.DmsConstants.Permission;
 import vn.edu.tlu.dms.common.constants.DmsConstants.Role;
 import vn.edu.tlu.dms.common.dto.PageResponse;
@@ -12,7 +15,9 @@ import vn.edu.tlu.dms.common.security.ScopeGuard;
 import vn.edu.tlu.dms.common.support.LikePattern;
 import vn.edu.tlu.dms.common.support.SqlPage;
 import vn.edu.tlu.dms.notification.service.OverviewService;
+import vn.edu.tlu.dms.room.service.OccupancyQuery;
 
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -58,8 +63,17 @@ public class OverviewServiceImpl implements OverviewService {
     private final SqlPage queries;
     private final ScopeGuard guard;
     private final CurrentUser current;
+    private final OccupancyQuery occupancy;
+    private final AccountReferenceService accounts;
 
-    public OverviewServiceImpl(SqlPage queries, ScopeGuard guard, CurrentUser current) {
+    public OverviewServiceImpl(
+            SqlPage queries,
+            ScopeGuard guard,
+            CurrentUser current,
+            OccupancyQuery occupancy,
+            AccountReferenceService accounts) {
+        this.occupancy = occupancy;
+        this.accounts = accounts;
         this.queries = queries;
         this.guard = guard;
         this.current = current;
@@ -189,12 +203,49 @@ public class OverviewServiceImpl implements OverviewService {
                 "SELECT room_id AS id,room_code,bed_code,building_code,assignment_kind,"
                         + " price_main,price_summer FROM v_current_stay WHERE student_id=?"
                         + " AND (room_code ILIKE ? OR bed_code ILIKE ? OR building_code ILIKE ?)";
-        return queries.search(
-                sql,
-                List.of(current.get().id(), keyword, keyword, keyword),
-                input,
-                MY_ROOM_SORT_COLUMNS,
-                "id,desc");
+        Long studentId = current.get().id();
+        var page =
+                queries.search(
+                        sql,
+                        List.of(studentId, keyword, keyword, keyword),
+                        input,
+                        MY_ROOM_SORT_COLUMNS,
+                        "id,desc");
+        page.content().forEach(row -> addRoomPeople(row, studentId));
+        return page;
+    }
+
+    /**
+     * Bổ sung trưởng phòng và bạn cùng phòng (chỉ họ tên, FR-ROOM-08). Chỉ người đang ở được xem và
+     * được liệt kê; sinh viên đang giữ chỗ chưa kích hoạt hợp đồng nên nhận giá trị rỗng.
+     */
+    private void addRoomPeople(Map<String, Object> row, Long studentId) {
+        String leaderName = null;
+        List<String> roommateNames = List.of();
+        if (AssignmentKind.STAY.equals(row.get(ApiField.ASSIGNMENT_KIND))) {
+            Long roomId = ((Number) row.get(ApiField.ID)).longValue();
+            List<Long> residents =
+                    occupancy.findOccupantsAt(roomId, OffsetDateTime.now()).stream()
+                            .map(OccupancyQuery.Occupant::studentId)
+                            .distinct()
+                            .toList();
+            var references = accounts.users(residents);
+            roommateNames =
+                    residents.stream()
+                            .filter(id -> !id.equals(studentId) && references.containsKey(id))
+                            .map(id -> references.get(id).fullName())
+                            .sorted()
+                            .toList();
+            leaderName =
+                    residents.stream()
+                            .filter(id -> occupancy.isRoomLeader(roomId, id))
+                            .filter(references::containsKey)
+                            .map(id -> references.get(id).fullName())
+                            .findFirst()
+                            .orElse(null);
+        }
+        row.put(ApiField.LEADER_NAME, leaderName);
+        row.put(ApiField.ROOMMATE_NAMES, roommateNames);
     }
 
     /** Mọi phạm vi đều do server xác định; cờ tổng hợp không được lấy từ body tìm kiếm. */
