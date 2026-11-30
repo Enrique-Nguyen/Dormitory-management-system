@@ -96,8 +96,8 @@ public class FloorServiceImpl implements FloorService {
         guard.requirePermission(creating ? Permission.CATALOG_CREATE : Permission.CATALOG_UPDATE);
         guard.requireRole(Role.STAFF);
         Map<String, Object> before = creating ? null : accessible(input.id(), true);
-        Long buildingId = creating ? input.buildingId() : ((Number) before.get(ApiField.BUILDING_ID)).longValue();
-        Short floor = creating ? input.floor() : ((Number) before.get("floor")).shortValue();
+        Long buildingId = creating ? input.buildingId() : Long.valueOf(((Number) before.get(ApiField.BUILDING_ID)).longValue());
+        Short floor = creating ? input.floor() : Short.valueOf(((Number) before.get("floor")).shortValue());
         if (buildingId == null) throw BusinessException.invalid(ApiField.BUILDING_ID, ValidationMessage.REQUIRED);
         if (floor == null || floor < 0) throw BusinessException.invalid("floor", ValidationMessage.REQUIRED);
         if (!creating && ((input.buildingId() != null && !Objects.equals(input.buildingId(), buildingId))

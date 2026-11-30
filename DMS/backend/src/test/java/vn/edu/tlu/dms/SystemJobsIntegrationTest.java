@@ -53,7 +53,6 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
 /** Transaction commit thật trên container riêng, audit thật append-only, không gọi Keycloak. */
@@ -70,7 +69,6 @@ class SystemJobsIntegrationTest {
     @Autowired RoomApplicationService applications;
     @Autowired PlatformTransactionManager transactionManager;
 
-    private static final AtomicInteger YEARS = new AtomicInteger(2900);
     private static final String RELEASE_REASON = "Release hold for reassignment";
     private String suffix;
     private Long actor;

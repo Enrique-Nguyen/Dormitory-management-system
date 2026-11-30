@@ -173,10 +173,10 @@ public class RolePermissionServiceImpl implements RolePermissionService {
             }
             List<String> permissions = new ArrayList<>();
             for (JsonNode value : node) {
-                if (!value.isTextual()) {
+                if (!value.isString()) {
                     return Set.of();
                 }
-                permissions.add(value.textValue());
+                permissions.add(value.stringValue());
             }
             return validateSelectedPermissions(role, permissions);
         } catch (JacksonException | BusinessException exception) {

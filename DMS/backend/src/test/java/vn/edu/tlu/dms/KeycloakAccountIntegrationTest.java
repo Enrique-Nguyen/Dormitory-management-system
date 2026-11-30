@@ -450,7 +450,7 @@ class KeycloakAccountIntegrationTest {
                                     String.class,
                                     role));
             var codes = new ArrayList<String>();
-            stored.forEach(value -> codes.add(value.asText()));
+            stored.forEach(value -> codes.add(value.asString()));
             assertThat(codes)
                     .doesNotHaveDuplicates()
                     .containsExactlyInAnyOrderElementsOf(migrationPermissionsForRole(role));
@@ -697,16 +697,16 @@ class KeycloakAccountIntegrationTest {
         assertThat(audit.get("entity_id")).isNull();
         JsonNode before = mapper.readTree((String) audit.get("old_value"));
         JsonNode after = mapper.readTree((String) audit.get("new_value"));
-        assertThat(before.path("role").asText()).isEqualTo(Role.STAFF);
+        assertThat(before.path("role").asString()).isEqualTo(Role.STAFF);
         assertThat(before.path("version").asLong()).isZero();
         assertThat(before.path("permissions").size())
                 .isEqualTo(migrationPermissionsForRole(Role.STAFF).size());
-        assertThat(after.path("role").asText()).isEqualTo(Role.STAFF);
+        assertThat(after.path("role").asString()).isEqualTo(Role.STAFF);
         assertThat(after.path("version").asLong()).isEqualTo(1);
         assertThat(after.path("permissions").size())
                 .isEqualTo(migrationPermissionsForRole(Role.STAFF).size() - 1);
         var afterCodes = new ArrayList<String>();
-        after.path("permissions").forEach(value -> afterCodes.add(value.asText()));
+        after.path("permissions").forEach(value -> afterCodes.add(value.asString()));
         assertThat(afterCodes).doesNotContain(Permission.ROOM_DELETE);
         assertThat(
                         jdbc.queryForObject(
@@ -806,7 +806,7 @@ class KeycloakAccountIntegrationTest {
 
     private JsonNode matrixPrivilege(JsonNode matrix, String code) {
         return matrixPrivileges(matrix).stream()
-                .filter(privilege -> code.equals(privilege.path("code").asText()))
+                .filter(privilege -> code.equals(privilege.path("code").asString()))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("Thiếu ô quyền " + code));
     }
