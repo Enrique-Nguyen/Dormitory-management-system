@@ -560,7 +560,7 @@ export default function ApplicationDetailView({
           {student ? (
             <Descriptions
               className="dms-application-student-details"
-              column={{ xs: 1, sm: 2 }}
+              column={{ xs: 1, sm: 2, lg: 3, xl: 4 }}
               items={[
                 {
                   key: 'studentCode',
@@ -590,7 +590,7 @@ export default function ApplicationDetailView({
 
         <Card title="Thông tin đơn">
           <Descriptions
-            column={{ xs: 1, sm: 2 }}
+            column={{ xs: 1, sm: 2, lg: 3, xl: 4 }}
             items={[
               {
                 key: 'period',

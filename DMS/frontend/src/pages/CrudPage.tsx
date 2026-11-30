@@ -86,6 +86,7 @@ import {
 } from '../features/crud/api'
 import { resources, billingUiLabels, crudDetailUiLabels, crudReferenceLabels, crudSecretFieldNames, crudStatusEntities, excelUiLabels, studentImportLabels } from '../features/crud/resources'
 import StudentImportPanel from '../features/account/StudentImportPanel'
+import SocialAccountLinks from '../features/account/SocialAccountLinks'
 import CrudExcelPanel from '../features/crud/CrudExcelPanel'
 import ReferenceSelect, { ReferenceLabel } from '../features/crud/ReferenceSelect'
 import { downloadWorkbook, exportFilteredRecords } from '../features/crud/excel'
@@ -1374,7 +1375,9 @@ export default function CrudPage({
     const isFieldDisabled = !isWritableField(field)
     if (isFieldDisabled) return (
       <Form.Item key={field.name} label={field.label}>
-        {renderViewFieldValue(field, displayRecord, resource)}
+        <div className="dms-view-field">
+          <div className="dms-view-value">{renderViewFieldValue(field, displayRecord, resource)}</div>
+        </div>
       </Form.Item>
     )
 
@@ -1481,6 +1484,7 @@ export default function CrudPage({
   return (
     <div className={`dms-crud-page${config.finance ? ' dms-finance-page' : ''}`}>
       {!embedded && <PageHeader title={config.title} />}
+      {resource === 'profile' && <SocialAccountLinks />}
 
       {studentAccountImport && excelOpen && (
         <Card title={studentImportLabels.panelTitle} style={{ marginBottom: 12 }}>

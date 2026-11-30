@@ -33,7 +33,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.UUID;
 
 /**
  * Quản lý hồ sơ thật. Staff chỉ được xem/sửa sinh viên có lịch sử hoặc nguyện vọng trong đơn vị.
@@ -213,7 +212,7 @@ public class StudentManagementServiceImpl implements StudentManagementService {
                 StudentCatalogReferences.merge(
                         catalogs, new StudentCatalogReferences(null, null, null, null),
                         in.schoolId(), in.facultyId(), in.cohortId(), in.hometownId());
-        String temporary = "Kt7" + UUID.randomUUID().toString().replace("-", "").substring(0, 13);
+        String temporary = authService.newTemporaryPassword();
         Long id =
                 jdbc.queryForObject(
                         "INSERT INTO app_user(username,password_hash,role,full_name,phone) VALUES"

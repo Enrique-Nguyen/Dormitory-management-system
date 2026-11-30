@@ -203,3 +203,11 @@ export function permissionFor(
     ? Permission[code as keyof typeof Permission]
     : undefined
 }
+
+/** Đăng nhập ngoài: khóa trùng alias identity provider tại Keycloak. */
+export const socialProviderLabels = {
+  google: 'Google',
+  microsoft: 'Microsoft',
+} as const
+
+export type SocialProvider = keyof typeof socialProviderLabels

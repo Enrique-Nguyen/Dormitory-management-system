@@ -1,12 +1,12 @@
 package vn.edu.tlu.dms.common.config;
 
-import com.fasterxml.jackson.databind.cfg.CoercionAction;
-import com.fasterxml.jackson.databind.cfg.CoercionInputShape;
-import com.fasterxml.jackson.databind.type.LogicalType;
-
-import org.springframework.boot.autoconfigure.jackson.Jackson2ObjectMapperBuilderCustomizer;
+import org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import tools.jackson.databind.cfg.CoercionAction;
+import tools.jackson.databind.cfg.CoercionInputShape;
+import tools.jackson.databind.type.LogicalType;
 
 /**
  * Cấu hình Jackson từ chối ép kiểu chuỗi/boolean sang số ở ranh giới DTO (ID, phân trang, số
@@ -15,22 +15,20 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class JacksonConfig {
 
+    /** Chặn ép ngầm chuỗi, chuỗi rỗng và boolean sang số nguyên hoặc số thực. */
     @Bean
-    Jackson2ObjectMapperBuilderCustomizer strictNumericDeserializationCustomizer() {
-        return builder ->
-                builder.postConfigurer(
-                        mapper -> {
-                            for (LogicalType type :
-                                    new LogicalType[] {LogicalType.Integer, LogicalType.Float}) {
-                                mapper.coercionConfigFor(type)
+    JsonMapperBuilderCustomizer strictNumericDeserializationCustomizer() {
+        return builder -> {
+            for (LogicalType type : new LogicalType[] {LogicalType.Integer, LogicalType.Float}) {
+                builder.withCoercionConfig(
+                        type,
+                        config ->
+                                config.setCoercion(CoercionInputShape.String, CoercionAction.Fail)
                                         .setCoercion(
-                                                CoercionInputShape.String, CoercionAction.Fail)
+                                                CoercionInputShape.EmptyString, CoercionAction.Fail)
                                         .setCoercion(
-                                                CoercionInputShape.EmptyString,
-                                                CoercionAction.Fail)
-                                        .setCoercion(
-                                                CoercionInputShape.Boolean, CoercionAction.Fail);
-                            }
-                        });
+                                                CoercionInputShape.Boolean, CoercionAction.Fail));
+            }
+        };
     }
 }

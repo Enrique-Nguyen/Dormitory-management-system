@@ -461,7 +461,7 @@ export default function MaintenanceDetailView({
       <DetailLayout>
         <Card title="Thông tin ticket">
           <Descriptions
-            column={{ xs: 1, sm: 2 }}
+            column={{ xs: 1, sm: 2, lg: 3, xl: 4 }}
             items={[
               {
                 key: 'code',

@@ -116,6 +116,11 @@ function Start-LocalKeycloak([string] $JavaExecutable) {
     New-Item -ItemType Directory -Path $importDirectory -Force | Out-Null
     Copy-Item -LiteralPath (Join-Path $projectDirectory 'keycloak\dms-realm.json') `
         -Destination (Join-Path $importDirectory 'dms-realm.json') -Force
+    # Đồng bộ giao diện và thông báo đăng nhập DMS sang bản Keycloak cục bộ.
+    $themeDirectory = Join-Path $runtimeDirectory 'themes\dms'
+    New-Item -ItemType Directory -Path $themeDirectory -Force | Out-Null
+    Copy-Item -Path (Join-Path $projectDirectory 'keycloak\themes\dms\*') `
+        -Destination $themeDirectory -Recurse -Force
 
     # Dùng java.exe thật để PID thuộc đúng máy chủ Keycloak, không thuộc cmd/kc.bat trung gian.
     $keycloakArguments = @(

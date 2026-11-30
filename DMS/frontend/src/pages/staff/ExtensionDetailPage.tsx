@@ -256,7 +256,7 @@ export default function ExtensionDetailPage({
       <DetailLayout>
         <Card title="Thông tin yêu cầu">
           <Descriptions
-            column={{ xs: 1, sm: 2 }}
+            column={{ xs: 1, sm: 2, lg: 3, xl: 4 }}
             size="small"
             items={[
               {

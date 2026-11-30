@@ -372,7 +372,7 @@ export default function SummerChoiceDetailView({
       <DetailLayout>
         <Card title="Phương án kỳ hè">
           <Descriptions
-            column={{ xs: 1, sm: 2 }}
+            column={{ xs: 1, sm: 2, lg: 3, xl: 4 }}
             size="small"
             items={[
               {
