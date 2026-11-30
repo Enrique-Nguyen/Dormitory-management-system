@@ -47,10 +47,6 @@ import java.util.UUID;
 @Import(TestcontainersConfiguration.class)
 class ContractActivationIntegrationTest {
 
-    private static final LocalDate CONTRACT_START = LocalDate.of(2099, 9, 1);
-
-    private static final LocalDate CONTRACT_END = LocalDate.of(2100, 1, 31);
-
     private static final long DEPOSIT = 1_000_000L;
 
     @Autowired ContractService contracts;

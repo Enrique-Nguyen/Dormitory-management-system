@@ -111,7 +111,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     ResponseEntity<ApiError> tooLarge(Exception e, HttpServletRequest request) {
         return response(
-                HttpStatus.PAYLOAD_TOO_LARGE.value(),
+                HttpStatus.CONTENT_TOO_LARGE.value(),
                 ErrorCode.FILE_TOO_LARGE,
                 Map.of("maxMb", 5),
                 request);

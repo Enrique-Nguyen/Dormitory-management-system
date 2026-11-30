@@ -17,6 +17,7 @@ import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Root;
 import jakarta.validation.Validation;
 
+import org.mockito.ArgumentMatchers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -397,12 +398,13 @@ class CrudOperationalFilterTest {
         private final ScopeGuard guard = mock(ScopeGuard.class);
         private final ConfigServiceImpl service = new ConfigServiceImpl(
                 repository, mock(CurrentUser.class), guard, mock(AuditService.class));
+        @SuppressWarnings("unchecked")
         private final Root<SystemConfig> root = mock(Root.class, RETURNS_DEEP_STUBS);
         private final CriteriaBuilder builder = mock(CriteriaBuilder.class, RETURNS_MOCKS);
         private final ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
 
         private ConfigFixture() {
-            when(repository.findAll(any(Specification.class), any(Pageable.class)))
+            when(repository.findAll(ArgumentMatchers.<Specification<SystemConfig>>any(), any(Pageable.class)))
                     .thenReturn(Page.empty());
         }
 

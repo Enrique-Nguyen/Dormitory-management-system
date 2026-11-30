@@ -19,6 +19,7 @@ import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.validation.Validation;
 
+import org.mockito.ArgumentMatchers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -486,7 +487,8 @@ class CrudSearchFilterTest {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.searchByPage(
                 uncheckedRequest("{\"weight\":0}")))
                 .isInstanceOf(vn.edu.tlu.dms.common.exception.BusinessException.class);
-        org.mockito.Mockito.verify(repository, org.mockito.Mockito.never()).findAll(any(Specification.class), any(Pageable.class));
+        org.mockito.Mockito.verify(repository, org.mockito.Mockito.never())
+                .findAll(ArgumentMatchers.<Specification<vn.edu.tlu.dms.registration.domain.PriorityCategory>>any(), any(Pageable.class));
     }
 
     @Test
@@ -508,7 +510,9 @@ class CrudSearchFilterTest {
                 repository, null, null, null, null, current, guard, null, null, audit);
         when(current.get()).thenReturn(new Actor(10L, Role.STUDENT, null, false, false));
         var captured = new AtomicReference<Specification<vn.edu.tlu.dms.registration.domain.RegistrationPeriod>>();
-        when(repository.findAll(any(Specification.class), any(Pageable.class))).thenAnswer(invocation -> {
+        when(repository.findAll(
+                ArgumentMatchers.<Specification<vn.edu.tlu.dms.registration.domain.RegistrationPeriod>>any(),
+                any(Pageable.class))).thenAnswer(invocation -> {
             captured.set(invocation.getArgument(0));
             return new PageImpl<>(List.of(), invocation.getArgument(1), 31);
         });
@@ -525,6 +529,18 @@ class CrudSearchFilterTest {
                     "openAt>=2026-01-01T00:00Z", "openAt<=2026-01-31T00:00Z",
                     "closeAt>=2026-02-01T00:00Z", "closeAt<=2026-02-28T00:00Z", "closeAt>");
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"floor\":1}", "{\"buildingId\":9}"})
+    void creatingFloorWithoutRequiredFieldReturnsValidationError(String json) throws Exception {
+        when(current.get()).thenReturn(new Actor(10L, Role.STAFF, 7L, false, false));
+        FakeJdbc jdbc = new FakeJdbc();
+        var service = new vn.edu.tlu.dms.room.service.impl.FloorServiceImpl(jdbc, new SqlPage(jdbc), current, guard, audit);
+        var input = JsonMapper.builder().build().readValue(json, vn.edu.tlu.dms.room.api.FloorRequest.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.saveOrUpdate(input))
+                .isInstanceOf(vn.edu.tlu.dms.common.exception.BusinessException.class);
+        assertThat(jdbc.writes()).isEmpty();
     }
 
     @Test
