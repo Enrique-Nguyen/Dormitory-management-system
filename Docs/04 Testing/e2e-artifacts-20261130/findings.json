@@ -1,0 +1,54 @@
+[
+  {
+    "id": "DEF-04",
+    "severity": "P2",
+    "testcases": [],
+    "title": "Chỉ ở API: tạo Staff thiếu đơn vị trả 404 thay vì 400; giao diện báo lỗi trường đúng nên E2E-ACC-06 đạt",
+    "evidence": [
+      "screenshots/def04-staff-without-unit.png",
+      "extra-results.json"
+    ]
+  },
+  {
+    "id": "DEF-05",
+    "severity": "P1",
+    "testcases": [
+      "E2E-BIL-09"
+    ],
+    "title": "Phát hành hóa đơn không tạo thông báo",
+    "evidence": [
+      "screenshots/def05-student-has-invoices.png",
+      "screenshots/def05-student-inbox-without-invoice-notice.png"
+    ]
+  },
+  {
+    "id": "DEF-06",
+    "severity": "P1",
+    "testcases": [
+      "E2E-ROOM-14"
+    ],
+    "title": "Phòng của tôi thiếu bạn cùng phòng và trưởng phòng",
+    "evidence": [
+      "screenshots/def06-student-my-room.png"
+    ]
+  },
+  {
+    "id": "OBS-01",
+    "severity": "P2",
+    "testcases": [
+      "E2E-ACC-22"
+    ],
+    "title": "Mật khẩu tạm cấu hình sai trả 503 IDENTITY_UNAVAILABLE; không có tài khoản mồ côi",
+    "evidence": [
+      "screenshots/obs01-create-with-invalid-temp-password.png"
+    ]
+  },
+  {
+    "id": "OBS-02",
+    "severity": "cần xác nhận",
+    "testcases": [
+      "E2E-AUTH-05"
+    ],
+    "title": "Trang đổi mật khẩu lần đầu hiển thị tiếng Anh trên realm E2E"
+  }
+]
