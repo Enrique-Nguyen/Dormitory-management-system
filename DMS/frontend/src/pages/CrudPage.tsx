@@ -90,7 +90,8 @@ import SocialAccountLinks from '../features/account/SocialAccountLinks'
 import CrudExcelPanel from '../features/crud/CrudExcelPanel'
 import ReferenceSelect, { ReferenceLabel } from '../features/crud/ReferenceSelect'
 import { downloadWorkbook, exportFilteredRecords } from '../features/crud/excel'
-import { BillingAction, InvoiceType, crudValueLabels, getStatus } from '../constants/statusConfig'
+import { BillingAction, InvoiceType, assignmentLabel, assignmentOccupancy, crudValueLabels, getStatus } from '../constants/statusConfig'
+import type { AssignmentKind } from '../constants/statusConfig'
 import type { CrudColumn, CrudField, CrudFormSection, CrudRecord } from '../features/crud/types'
 import { api } from '../services/api/client'
 import { hasPermission } from '../services/api/auth'
@@ -156,6 +157,9 @@ function renderColumnCell(
   if (column.key === 'status' && crudStatusEntities[resource])
     return <StatusBadge entity={crudStatusEntities[resource]} status={String(row.status)} />
   const raw = readValue(row, column.key)
+  // Loại phân phòng dùng nhãn riêng: mã STAY ở đây là "Đang ở", khác STAY của lựa chọn kỳ hè.
+  if (column.key === 'assignmentKind' && String(raw) in assignmentOccupancy)
+    return <span>{assignmentLabel(raw as AssignmentKind)}</span>
   // Cột khóa ngoại hiển thị tên tham chiếu đã khai trong registry, không hiện ID thô.
   for (const key of crudReferenceLabels[column.key] ?? []) {
     const label = readValue(row, key)
