@@ -123,7 +123,8 @@ public final class AccountDtos {
             String faculty,
             String cohort,
             String hometown,
-            String emergencyContact) {}
+            String emergencyContact,
+            String managementUnitName) {}
 
     /** Sở thích giao diện của chính tài khoản đang đăng nhập; version 0 khi chưa có bản ghi. */
     public record Preference(

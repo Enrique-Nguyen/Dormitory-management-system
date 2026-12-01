@@ -1,6 +1,6 @@
 # Đặc tả API — DMS
 
-> **Phiên bản 0.31**, 30/11/2026, Nhóm 3 — Chuyên đề CNTT, 65CNTT
+> **Phiên bản 0.32**, 30/11/2026, Nhóm 3 — Chuyên đề CNTT, 65CNTT
 > Căn cứ: `SRS-DMS.md` v0.15 (mục 3, 6.2, 10), `SAD-DMS.md` v1.5, `DB-Design-DMS.md` v0.13, `DMS-UI-UX-Design.md` (mục 27.2)
 > Trạng thái: **đã chốt Q-API-01..07** (mục 9) theo thẩm định của nhóm
 
@@ -8,6 +8,7 @@
 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
+| 0.32 | 30/11/2026 | SRS 0.20, không thêm endpoint hay mã lỗi: `/api/me/room/search-by-page` trả thêm `leaderName`, `roommateNames`; phản hồi tài khoản thêm `managementUnitName`, phản hồi đơn đăng ký thêm `preferredUnitName`; phát hành hóa đơn tạo thông báo `INVOICE_ISSUED`; tạo Staff/KTV thiếu đơn vị trả 400 `VALIDATION_FAILED` ở `managementUnitId`; `DMS_DEFAULT_PASSWORD` sai chính sách làm backend dừng lúc khởi động |
 | 0.31 | 30/11/2026 | SRS 0.19: không đổi endpoint hay schema; mật khẩu tạm lấy từ cấu hình `DMS_DEFAULT_PASSWORD` (phải đạt chính sách mật khẩu), để trống thì sinh ngẫu nhiên. Reset xóa thông tin mật khẩu cũ tại Keycloak trước khi đặt mật khẩu tạm |
 | 0.30 | 30/11/2026 | FR-ACC-11 (SRS 0.18): đăng nhập Google/Microsoft xử lý hoàn toàn tại Keycloak, không thêm endpoint DMS; hai endpoint reset mật khẩu gỡ thêm mọi liên kết tài khoản ngoài. |
 | 0.29 | 22/11/2026 | Màn hợp đồng nhập một lần: thêm `POST /api/applications/{id}/assign-contract` gộp phân giường, chốt ngày hợp đồng, đơn giá phòng riêng, mức cọc riêng và kích hoạt trong một transaction (mục 4.4). Danh sách và chi tiết hợp đồng trả thêm khối `summary` (chỗ ở, loại phòng, đơn giá, cọc). |
@@ -353,7 +354,7 @@ Các alias sinh viên và endpoint chỉ sửa vẫn kiểm tra quyền tại Se
 | GET | `/api/beds/available` | St | Giường trống cho split view (mục 4.4). Tham số `applicationId` **hoặc** `transferRequestId` **hoặc** `storageRecordId` | FR-REG-08, FR-CON-07, 12 |
 | PUT | `/api/rooms/{id}/leader` | St | `{ studentId }`; phải đang ở trong phòng (BR-11); chỉ định lại đúng người đang là trưởng phòng thì không làm gì (idempotent, không ghi audit) | FR-ROOM-09 |
 | DELETE | `/api/rooms/{id}/leader` | St | Gỡ trưởng phòng `{ reason }` (lý do 5–500 ký tự); khi phòng không có trưởng phòng cũng không làm gì; 204 | FR-ROOM-09 |
-| POST | `/api/me/room/search-by-page` | S | Phòng, giường của tôi, bạn cùng phòng (họ tên), trưởng phòng; trang rỗng nếu không ở | FR-ROOM-08 |
+| POST | `/api/me/room/search-by-page` | S | Phòng, giường của tôi; `leaderName` (chuỗi hoặc null) và `roommateNames` (mảng họ tên, không gồm mình). Hai trường này chỉ có dữ liệu khi `assignmentKind=STAY`, và chỉ liệt kê người đang ở; không trả ID hay thông tin liên hệ. Trang rỗng nếu không ở | FR-ROOM-08 |
 
 Khung có DELETE phòng/giường chưa từng sử dụng; khi đã có lịch sử chỉ chuyển trạng thái CLOSED/RETIRED theo Policy. Không xóa lịch sử để cho phép xóa dữ liệu.
 

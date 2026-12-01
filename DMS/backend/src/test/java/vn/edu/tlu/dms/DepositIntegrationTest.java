@@ -10,6 +10,12 @@ import jakarta.persistence.EntityManager;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.context.event.RecordApplicationEvents;
+import org.springframework.test.context.event.ApplicationEvents;
+import vn.edu.tlu.dms.notification.service.OverviewService;
+import java.util.List;
+import vn.edu.tlu.dms.billing.domain.InvoicesIssuedEvent;
+import vn.edu.tlu.dms.common.constants.DmsConstants.InvoiceType;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -51,7 +57,11 @@ import java.util.UUID;
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 @Transactional
+@RecordApplicationEvents
 class DepositIntegrationTest {
+
+    @Autowired ApplicationEvents applicationEvents;
+    @Autowired OverviewService overviewService;
 
     @Autowired DepositService depositService;
     @Autowired UtilityReadingService readingService;
@@ -465,6 +475,112 @@ class DepositIntegrationTest {
                 contractId,
                 summerId);
         assertThat(invoiceService.issueRoomFee(summerId).totalAmount()).isEqualTo(500000L);
+    }
+
+    @Test
+    void batchIssuePublishesOneEventForNewInvoicesOnly() {
+        prepareStay();
+        invoiceService.issueRoomFee(semesterId);
+        invoiceService.issueRoomFee(semesterId);
+
+        assertThat(applicationEvents.stream(InvoicesIssuedEvent.class))
+                .singleElement()
+                .satisfies(
+                        event ->
+                                assertThat(event.invoices())
+                                        .singleElement()
+                                        .satisfies(
+                                                invoice -> {
+                                                    assertThat(invoice.studentId())
+                                                            .isEqualTo(studentId);
+                                                    assertThat(invoice.type())
+                                                            .isEqualTo(InvoiceType.ROOM_FEE);
+                                                }));
+    }
+
+    @Test
+    void myRoomShowsLeaderAndRoommateNamesToResidentsOnly() {
+        prepareStay();
+        Long roommateId = addSecondResident("STAY");
+        jdbc.update("UPDATE room SET leader_student_id=? WHERE id=?", roommateId, roomId);
+        when(currentUser.get())
+                .thenReturn(new Actor(studentId, Role.STUDENT, null, false, false));
+
+        var row = overviewService.searchMyRoomByPage(new SearchRequest()).content().get(0);
+        assertThat(row.get("leaderName")).isEqualTo("Roommate Test");
+        assertThat(row.get("roommateNames")).isEqualTo(List.of("Roommate Test"));
+        assertThat(row.keySet())
+                .doesNotContain("studentId", "phone", "studentCode", "roommateIds");
+
+        // Người đang giữ chỗ chưa kích hoạt hợp đồng: không được xem người trong phòng.
+        jdbc.update(
+                "UPDATE room_assignment_history SET kind='HOLD',stay_started_at=NULL WHERE"
+                        + " contract_id=?",
+                contractId);
+        var held = overviewService.searchMyRoomByPage(new SearchRequest()).content().get(0);
+        assertThat(held.get("leaderName")).isNull();
+        assertThat(held.get("roommateNames")).isEqualTo(List.of());
+    }
+
+    @Test
+    void myRoomDoesNotListStudentsWhoOnlyHoldABed() {
+        prepareStay();
+        addSecondResident("HOLD");
+        when(currentUser.get())
+                .thenReturn(new Actor(studentId, Role.STUDENT, null, false, false));
+
+        var row = overviewService.searchMyRoomByPage(new SearchRequest()).content().get(0);
+        assertThat(row.get("roommateNames")).isEqualTo(List.of());
+        assertThat(row.get("leaderName")).isNull();
+    }
+
+    /** Thêm sinh viên thứ hai cùng phòng với loại phân phòng cho trước. */
+    private Long addSecondResident(String kind) {
+        Long otherId =
+                jdbc.queryForObject(
+                        "INSERT INTO app_user(username,role,full_name,password_hash)"
+                                + " VALUES(?,'STUDENT','Roommate Test','hash') RETURNING id",
+                        Long.class,
+                        "rm_" + suffix);
+        jdbc.update(
+                "INSERT INTO student_profile(user_id,student_code,gender) VALUES(?,?,'M')",
+                otherId,
+                "R" + suffix);
+        Long applicationId =
+                jdbc.queryForObject(
+                        "INSERT INTO room_application(student_id,period_id,preferred_unit_id,status)"
+                                + " SELECT ?,period_id,preferred_unit_id,'APPROVED' FROM"
+                                + " room_application WHERE student_id=? RETURNING id",
+                        Long.class,
+                        otherId,
+                        studentId);
+        Long otherContract =
+                jdbc.queryForObject(
+                        "INSERT INTO dormitory_contract(code,student_id,application_id,start_date,"
+                                + "end_date,activation_deadline,deposit_required,activated_at,status)"
+                                + " VALUES(?,?,?,CURRENT_DATE,CURRENT_DATE+180,"
+                                + "now()+interval '7 days',1000000,now(),'ACTIVE') RETURNING id",
+                        Long.class,
+                        "HD2-" + suffix,
+                        otherId,
+                        applicationId);
+        Long bedId =
+                jdbc.queryForObject(
+                        "INSERT INTO bed(room_id,code) VALUES(?,'02') RETURNING id",
+                        Long.class,
+                        roomId);
+        jdbc.update(
+                "INSERT INTO room_assignment_history(student_id,contract_id,bed_id,kind,"
+                        + "stay_started_at,price_main,price_summer,created_by)"
+                        + " VALUES(?,?,?,?,CASE WHEN ?='STAY' THEN CURRENT_TIMESTAMP END,"
+                        + "1500000,500000,?)",
+                otherId,
+                otherContract,
+                bedId,
+                kind,
+                kind,
+                staffId);
+        return otherId;
     }
 
     @Test

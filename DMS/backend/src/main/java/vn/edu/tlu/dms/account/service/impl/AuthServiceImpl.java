@@ -18,6 +18,7 @@ import vn.edu.tlu.dms.account.repository.ManagementUnitRepository;
 import vn.edu.tlu.dms.account.repository.StudentProfileRepository;
 import vn.edu.tlu.dms.account.service.AuthService;
 import vn.edu.tlu.dms.account.service.IdentityAccountService;
+import vn.edu.tlu.dms.common.constants.DmsConstants.AccountPolicy;
 import vn.edu.tlu.dms.common.constants.DmsConstants.AuditAction;
 import vn.edu.tlu.dms.common.exception.BusinessException;
 import vn.edu.tlu.dms.common.security.CurrentUser;
@@ -65,6 +66,11 @@ public class AuthServiceImpl implements AuthService {
             EntityManager entityManager,
             RolePermissionService rolePermissions,
             @Value("${dms.account.default-password:}") String defaultPassword) {
+        // Dừng ngay lúc khởi động, tránh lỗi bị hiểu nhầm là Keycloak chưa sẵn sàng.
+        if (!defaultPassword.isBlank()
+                && !defaultPassword.matches(AccountPolicy.PASSWORD_PATTERN)) {
+            throw new IllegalStateException(AccountPolicy.DEFAULT_PASSWORD_INVALID);
+        }
         this.defaultPassword = defaultPassword;
         this.users = users;
         this.units = units;

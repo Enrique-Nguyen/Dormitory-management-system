@@ -848,6 +848,33 @@ class KeycloakAccountIntegrationTest {
         return token(subject, role, 0);
     }
 
+    @Test
+    void creatingUnitRoleWithoutUnitIsAFieldErrorAndCreatesNothing() throws Exception {
+        for (String role : new String[] {"STAFF", "TECHNICIAN"}) {
+            String newName = "nounit-" + UUID.randomUUID().toString().substring(0, 8);
+            String body =
+                    "{\"username\":\"%s\",\"fullName\":\"Thiếu đơn vị\",\"role\":\"%s\"}"
+                            .formatted(newName, role);
+            mvc.perform(
+                            post("/api/admin/users/save-or-update")
+                                    .with(token(subject, "ADMIN", 0))
+                                    .contentType(MediaType.APPLICATION_JSON)
+                                    .content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errorCode").value("VALIDATION_FAILED"))
+                    .andExpect(
+                            result ->
+                                    assertThat(result.getResponse().getContentAsString())
+                                            .contains("managementUnitId"));
+            assertThat(
+                            jdbc.queryForObject(
+                                    "SELECT count(*) FROM app_user WHERE username=?",
+                                    Long.class,
+                                    newName))
+                    .isZero();
+        }
+    }
+
     private Long createLinkedUser(String role, Long unitId, boolean crossUnitAccess) {
         return jdbc.queryForObject(
                 "INSERT INTO"

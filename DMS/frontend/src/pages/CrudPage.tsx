@@ -108,7 +108,7 @@ function display(value: unknown): string {
   if (value == null || value === '') return '—'
   if (typeof value === 'boolean') return value ? 'Có' : 'Không'
   if (typeof value === 'number') return value.toLocaleString('vi-VN')
-  if (Array.isArray(value)) return value.map(display).join(', ')
+  if (Array.isArray(value)) return value.length ? value.map(display).join(', ') : '—'
   if (typeof value === 'object')
     return Object.values(value)
       .filter((v) => v != null && typeof v !== 'object')
@@ -161,6 +161,8 @@ function renderColumnCell(
     const label = readValue(row, key)
     if (label != null && label !== '') return <span>{display(label)}</span>
   }
+  if (column.valueLabels && typeof raw === 'string')
+    return <span>{column.valueLabels[raw] ?? raw}</span>
 
   // Cột Mã: font-mono text-xs
   const isCode =
@@ -210,6 +212,9 @@ function renderColumnCell(
   if (column.format === 'date') return formatDate(raw as string | null)
   if (column.format === 'datetime') return formatDateTime(raw as string | null)
   if (column.format === 'month') return formatMonth(raw as string | null)
+  // Danh sách giá trị đơn (ví dụ họ tên bạn cùng phòng) hiển thị thành chuỗi, không in dạng JSON.
+  if (Array.isArray(raw) && raw.every((item) => typeof item !== 'object'))
+    return <span>{display(raw)}</span>
   if (raw != null && typeof raw === 'object') {
     return <pre className="dms-detail-json">{JSON.stringify(raw, null, 2)}</pre>
   }

@@ -470,6 +470,13 @@ public class KeycloakIdentityAccountServiceImpl implements IdentityAccountServic
                 && response.getStatusCode().value() == HttpStatus.CONFLICT.value()) {
             return BusinessException.conflict(ErrorCode.DUPLICATE_USERNAME);
         }
+        // Chỉ ghi loại lỗi và mã HTTP; thân phản hồi/yêu cầu có thể chứa dữ liệu nhạy cảm.
+        LOGGER.warn(
+                "Lỗi gọi Keycloak: {} {}",
+                error.getClass().getSimpleName(),
+                error instanceof RestClientResponseException response
+                        ? response.getStatusCode().value()
+                        : "");
         return new BusinessException(
                 ErrorCode.IDENTITY_UNAVAILABLE, HttpStatus.SERVICE_UNAVAILABLE);
     }

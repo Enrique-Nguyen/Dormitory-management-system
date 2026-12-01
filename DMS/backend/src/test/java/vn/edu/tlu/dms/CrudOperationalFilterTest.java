@@ -343,7 +343,7 @@ class CrudOperationalFilterTest {
         }
 
         private OverviewServiceImpl overview() {
-            return new OverviewServiceImpl(pages, guard, current);
+            return new OverviewServiceImpl(pages, guard, current, null, null);
         }
 
         private SummerCrudServiceImpl summer() {
