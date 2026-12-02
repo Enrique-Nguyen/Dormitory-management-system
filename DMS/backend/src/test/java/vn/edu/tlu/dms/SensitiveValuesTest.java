@@ -70,12 +70,12 @@ class SensitiveValuesTest {
         assertThat(
                         mapper.readTree(mapper.writeValueAsBytes(temporary))
                                 .path("temporaryPassword")
-                                .asText())
+                                .asString())
                 .isEqualTo("Synthetic-123");
         assertThat(
                         mapper.readTree(mapper.writeValueAsBytes(imported))
                                 .path("temporaryPassword")
-                                .asText())
+                                .asString())
                 .isEqualTo("Synthetic-456");
     }
 }

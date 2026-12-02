@@ -1,4 +1,4 @@
-import { ConfirmPaymentModal, DepositLedgerModal } from '../features/billing'
+import { AdjustInvoiceModal, ConfirmPaymentModal, DepositLedgerModal } from '../features/billing'
 import { formatInvoicePeriod } from '../features/billing/presentation'
 import { EmptyState, InvoiceStatus, StatusBadge } from '../components'
 import PageHeader from '../components/layout/PageHeader'
@@ -94,6 +94,7 @@ import { BillingAction, InvoiceType, crudValueLabels, getStatus } from '../const
 import type { CrudColumn, CrudField, CrudFormSection, CrudRecord } from '../features/crud/types'
 import { api } from '../services/api/client'
 import { hasPermission } from '../services/api/auth'
+import type { AdjustableInvoice } from '../services/api/billing'
 import { errorMessage } from '../utils/errorMessages'
 import {
   formatDate,
@@ -564,6 +565,7 @@ export default function CrudPage({
     !config.noCreate
   const canWrite = canCreate || canUpdate || canDelete
   const [paymentInvoice, setPaymentInvoice] = useState<CrudRecord | null>(null)
+  const [adjustInvoice, setAdjustInvoice] = useState<CrudRecord | null>(null)
   const [ledgerRecord, setLedgerRecord] = useState<CrudRecord | null>(null)
   const idKey = config.idKey ?? 'id'
   const writeEndpoint =
@@ -983,6 +985,16 @@ export default function CrudPage({
       resource === 'invoices' &&
       Array.isArray(row.allowedActions) &&
       row.allowedActions.includes(BillingAction.CONFIRM_PAYMENT)
+    )
+  }
+  /** Chỉ hiện điều chỉnh khi GET chi tiết hóa đơn trả action này và có hóa đơn đã thanh toán để bù. */
+  function canAdjustInvoice(row: CrudRecord) {
+    return (
+      resource === 'invoices' &&
+      Array.isArray(row.allowedActions) &&
+      row.allowedActions.includes(BillingAction.ADD_ADJUSTMENT) &&
+      Array.isArray(row.adjustableInvoices) &&
+      row.adjustableInvoices.length > 0
     )
   }
   function showTemporaryPassword(result: unknown, username?: unknown) {
@@ -1902,6 +1914,15 @@ export default function CrudPage({
               <Button onClick={closeModal} disabled={busy} className="dms-btn-cancel">
                 Đóng
               </Button>
+              {isViewMode && activeRecord && canAdjustInvoice(activeRecord) && (
+                <Button
+                  icon={<EditOutlined />}
+                  onClick={() => setAdjustInvoice(activeRecord)}
+                  disabled={busy}
+                >
+                  {billingUiLabels.adjustButton}
+                </Button>
+              )}
               {isViewMode && activeRecord && canConfirmInvoicePayment(activeRecord) && (
                 <Button
                   type="primary"
@@ -2254,6 +2275,24 @@ export default function CrudPage({
           onSuccess={() => {
             if (activeRecord?.[idKey] === paymentInvoice[idKey]) {
               void showDetail(paymentInvoice)
+            }
+            void refresh()
+          }}
+        />
+      )}
+      {adjustInvoice && (
+        <AdjustInvoiceModal
+          invoiceId={Number(adjustInvoice.id)}
+          invoiceCode={adjustInvoice.code == null ? undefined : String(adjustInvoice.code)}
+          totalAmount={
+            adjustInvoice.totalAmount == null ? undefined : Number(adjustInvoice.totalAmount)
+          }
+          adjustable={adjustInvoice.adjustableInvoices as AdjustableInvoice[]}
+          open
+          onClose={() => setAdjustInvoice(null)}
+          onSuccess={() => {
+            if (activeRecord?.[idKey] === adjustInvoice[idKey]) {
+              void showDetail(adjustInvoice)
             }
             void refresh()
           }}

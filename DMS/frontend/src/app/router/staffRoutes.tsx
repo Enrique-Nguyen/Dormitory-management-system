@@ -79,6 +79,17 @@ export const staffRoutes: RouteObject = {
         { path: 'utilities/prices', element: <CrudPage resource="rates" /> },
         { path: 'invoices', element: <CrudPage resource="invoices" /> },
         { path: 'invoices/issue', element: <CrudPage resource="invoices" /> },
+        {
+          path: 'debts',
+          element: (
+            <CrudTabsPage
+              tabs={[
+                { key: 'students', label: 'Theo sinh viên', resource: 'debtStudents' },
+                { key: 'rooms', label: 'Theo phòng (điện nước)', resource: 'debtRooms' },
+              ]}
+            />
+          ),
+        },
         { path: 'deposits', element: <CrudPage resource="deposits" /> },
         { path: 'maintenance', element: <CrudPage resource="maintenance" /> },
         {

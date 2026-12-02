@@ -54,6 +54,7 @@ public class GlobalExceptionHandler {
                     Map.entry("ux_deduction_ticket", ErrorCode.DUPLICATE_DEDUCTION),
                     Map.entry("ux_invoice_room_fee", ErrorCode.DUPLICATE_INVOICE),
                     Map.entry("ux_invoice_utility", ErrorCode.DUPLICATE_INVOICE),
+                    Map.entry("invoice_total_amount_check", ErrorCode.ADJUSTMENT_INVALID),
                     Map.entry("ux_extension_pending", ErrorCode.REQUEST_PENDING_EXISTS),
                     Map.entry("ux_transfer_pending", ErrorCode.REQUEST_PENDING_EXISTS),
                     Map.entry("ux_storage_open", ErrorCode.STORAGE_RECORD_EXISTS),
@@ -111,7 +112,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     ResponseEntity<ApiError> tooLarge(Exception e, HttpServletRequest request) {
         return response(
-                HttpStatus.PAYLOAD_TOO_LARGE.value(),
+                HttpStatus.CONTENT_TOO_LARGE.value(),
                 ErrorCode.FILE_TOO_LARGE,
                 Map.of("maxMb", 5),
                 request);

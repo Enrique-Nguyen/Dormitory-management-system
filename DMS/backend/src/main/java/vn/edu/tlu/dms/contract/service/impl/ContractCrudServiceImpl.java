@@ -323,7 +323,8 @@ public class ContractCrudServiceImpl extends AbstractSqlCrudServiceImpl
     public ContractDtos.ExtensionDetail approveExtension(Long id) {
         guard.requirePermission(Permission.CONTRACT_EXTENSION_UPDATE);
         guard.requireRole(Role.STAFF);
-        ExtensionContext context = loadExtension(id, true);
+        // Chỉ gọi để kiểm tra quyền và phạm vi đơn vị trước khi khóa.
+        loadExtension(id, true);
         ExtensionRow row = lockExtensionRequest(id);
         ContractLock contract = lockContract(row.contractId());
         if (!ContractStatus.ACTIVE.equals(contract.status())) {

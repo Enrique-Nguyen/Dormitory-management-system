@@ -180,7 +180,7 @@ class StudentImportIntegrationTest {
                         .andExpect(jsonPath("rows[2].errors[0].code").value("DUPLICATE_IN_FILE"))
                         .andReturn();
         JsonNode result = mapper.readTree(response.getResponse().getContentAsString());
-        String password = result.path("createdAccounts").get(0).path("temporaryPassword").asText();
+        String password = result.path("createdAccounts").get(0).path("temporaryPassword").asString();
         assertThat(password).hasSizeBetween(8, 64);
         assertThat(
                         jdbc.queryForObject(
@@ -383,7 +383,7 @@ class StudentImportIntegrationTest {
                                 "application/octet-stream",
                                 new byte[(int) StudentImport.MAX_BYTES + 1]),
                         true)
-                .andExpect(status().isPayloadTooLarge())
+                .andExpect(status().isContentTooLarge())
                 .andExpect(jsonPath("errorCode").value("FILE_TOO_LARGE"));
     }
 

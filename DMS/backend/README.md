@@ -66,11 +66,12 @@ API giữ tiền tố `/api`, dùng `/search-by-page` và `/save-or-update` theo
 
 ## Giới hạn của khung
 
-Phạm vi hiện tại gồm khung CRUD, tài khoản/RBAC/Excel/audit, bốn job SYSTEM, các luồng TV4 (kết luận sửa chữa/trừ cọc, trả phòng, gửi nhận đồ, thông báo sự kiện) và các luồng billing/dashboard đã có. Các chức năng chi tiết còn lại: export báo cáo, xác minh ưu tiên, nối luồng phân giường/hủy giữ chỗ với đơn, kích hoạt/gia hạn hợp đồng, duyệt lựa chọn hè, điều chỉnh hóa đơn và công nợ nâng cao. Dịch vụ giường và chuyển phòng của TV2 đã có; các luồng khác tiếp tục gọi dịch vụ chung này.
+Phạm vi hiện tại gồm khung CRUD, tài khoản/RBAC/Excel/audit, bốn job SYSTEM, các luồng TV4 (kết luận sửa chữa/trừ cọc, trả phòng, gửi nhận đồ, thông báo sự kiện) và các luồng billing/dashboard đã có. Các chức năng chi tiết còn lại: xác minh ưu tiên, nối luồng phân giường/hủy giữ chỗ với đơn, kích hoạt/gia hạn hợp đồng, duyệt lựa chọn hè, công nợ của sinh viên (`/api/me/debts`) và xem trước phát hành hóa đơn. Dịch vụ giường và chuyển phòng của TV2 đã có; các luồng khác tiếp tục gọi dịch vụ chung này.
 
 Các giới hạn cụ thể liên quan đến chỗ ở và chuyển phòng:
 - Chưa phân lại giường đầu HK1 (`storageRecordId` trong API giường trống chưa triển khai, FR-CON-12 ngoài phạm vi hiện tại).
 - `POST /api/me/room/search-by-page` (`OverviewController`, module notification) trả thêm `leaderName` và `roommateNames` cho sinh viên đang ở (FR-ROOM-08).
+- Điều chỉnh hóa đơn (FR-BIL-12): `POST /api/invoices/{id}/adjustments` thêm dòng `ADJUSTMENT` vào hóa đơn phát hành chưa thanh toán để bù/trừ cho hóa đơn đã thanh toán của cùng sinh viên hoặc phòng; khóa hai hóa đơn theo id tăng dần, tổng sau điều chỉnh không âm (`409 ADJUSTMENT_INVALID`), ghi audit `INVOICE_ADJUST` cùng transaction. Công nợ (FR-BIL-11): `POST /api/debts/students/search-by-page`, `POST /api/debts/rooms/search-by-page` và `POST /api/debts/export?kind=STUDENT|ROOM` (.xlsx, tối đa 5.000 dòng) trong `DebtService`, chỉ đọc và lọc phạm vi đơn vị trước phân trang. Kiểm thử: `InvoiceAdjustmentIntegrationTest`, `DebtServiceIntegrationTest`.
 - Phát hành hóa đơn phát sự kiện `InvoicesIssuedEvent`; `InvoiceNotificationListener` tạo thông báo sau commit. Chưa đo thời gian khi phát hành khoảng 1.500 hóa đơn (NFR-PER-02).
 - TV3 cần gọi `occupyHold` / `convertHoldToStay` / `release` từ `BedOccupancyService` khi triển khai các luồng phân giường cho đơn đăng ký, kích hoạt hợp đồng và làm thủ tục trả phòng.
 

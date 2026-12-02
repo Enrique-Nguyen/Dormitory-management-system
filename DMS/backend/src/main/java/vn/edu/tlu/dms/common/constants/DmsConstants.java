@@ -48,6 +48,7 @@ public final class DmsConstants {
         public static final String DUPLICATE_INVOICE = "DUPLICATE_INVOICE";
         public static final String DUPLICATE_REFUND = "DUPLICATE_REFUND";
         public static final String ACADEMIC_YEAR_OVERLAP = "ACADEMIC_YEAR_OVERLAP";
+        public static final String ADJUSTMENT_INVALID = "ADJUSTMENT_INVALID";
         public static final String DUPLICATE_USERNAME = "DUPLICATE_USERNAME";
         public static final String DUPLICATE_VALUE = "DUPLICATE_VALUE";
         public static final String FILE_TOO_LARGE = "FILE_TOO_LARGE";
@@ -215,6 +216,8 @@ public final class DmsConstants {
         public static final String TABLE_DENSE = "tableDense";
         public static final String INPUT = "input";
         public static final String TOTAL_AMOUNT = "totalAmount";
+        public static final String TOTAL_AFTER = "totalAfter";
+        public static final String ADJUSTS_INVOICE_ID = "adjustsInvoiceId";
         public static final String RATE = "rate";
         public static final String METER_TYPE = "meterType";
         public static final String UNIT_PRICE = "unitPrice";
@@ -287,6 +290,37 @@ public final class DmsConstants {
         private StudentImport() {}
     }
 
+    /** Báo cáo công nợ (FR-BIL-11): loại báo cáo, giới hạn xuất và định dạng file .xlsx. */
+    public static final class DebtReport {
+        public static final String KIND_STUDENT = "STUDENT";
+        public static final String KIND_ROOM = "ROOM";
+        public static final String KIND_PATTERN = KIND_STUDENT + "|" + KIND_ROOM;
+        public static final int MAX_EXPORT_ROWS = 5000;
+        public static final String CONTENT_TYPE =
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        public static final String STUDENT_FILE_PREFIX = "cong-no-sinh-vien";
+        public static final String ROOM_FILE_PREFIX = "cong-no-phong";
+        public static final String FILE_EXTENSION = ".xlsx";
+        public static final String STUDENT_SHEET = "Công nợ sinh viên";
+        public static final String ROOM_SHEET = "Công nợ phòng";
+        public static final String TOTAL_LABEL = "Tổng cộng";
+        public static final String NUMBER_FORMAT = "#,##0";
+        public static final List<String> STUDENT_HEADERS =
+                List.of(
+                        "Mã SV",
+                        "Họ tên",
+                        "Phí phòng chưa đóng",
+                        "Số hóa đơn chưa đóng",
+                        "Hạn đóng sớm nhất",
+                        "Cần bù cọc",
+                        "Nợ cọc sau trả phòng",
+                        "Tổng công nợ");
+        public static final List<String> ROOM_HEADERS =
+                List.of("Tòa", "Phòng", "Điện nước chưa đóng", "Số hóa đơn chưa đóng", "Hạn đóng sớm nhất");
+
+        private DebtReport() {}
+    }
+
     /** Giới hạn ảnh sự cố (SAD: tối đa 3 ảnh, mỗi ảnh ≤ 5 MB) và mã lý do trong details của PHOTO_INVALID. */
     public static final class PhotoUpload {
         public static final int MAX_COUNT = 3;
@@ -342,6 +376,12 @@ public final class DmsConstants {
         public static final String WATER_RATE_REQUIRED =
                 "Chưa có đơn giá nước có hiệu lực cho kỳ này";
         public static final String PAYER_REQUIRED = "Cần người nộp hoặc họ tên người nộp";
+        public static final String ADJUSTMENT_AMOUNT_NONZERO = "Số tiền điều chỉnh phải khác 0";
+        public static final String ADJUSTMENT_REASON_REQUIRED = "Lý do điều chỉnh không được để trống";
+        public static final String DEBT_KIND_INVALID = "Loại công nợ phải là STUDENT hoặc ROOM";
+        public static final String CONTRACT_STATUS_INVALID = "Trạng thái hợp đồng không hợp lệ";
+        public static final String DEBT_EXPORT_TOO_MANY =
+                "Kết quả vượt 5.000 dòng, hãy lọc hẹp hơn trước khi xuất";
         public static final String DEPOSIT_AMOUNT_POSITIVE = "Số tiền cọc phải lớn hơn 0";
         public static final String DEDUCTION_AMOUNT_POSITIVE = "Số tiền trừ cọc phải lớn hơn 0";
         public static final String TOPUP_AMOUNT_POSITIVE = "Số tiền bù cọc phải lớn hơn 0";
@@ -1046,6 +1086,7 @@ public final class DmsConstants {
         public static final String RETURN_STORAGE = "return-storage";
 
         public static final String CONFIRM_PAYMENT = "confirm-payment";
+        public static final String ADD_ADJUSTMENT = "add-adjustment";
         public static final String DEPOSIT_TOPUP = "deposit-topup";
         public static final String DEPOSIT_REFUND = "deposit-refund";
 
@@ -1360,6 +1401,9 @@ public final class DmsConstants {
         public static final String ROOM_FEE = "ROOM_FEE";
         public static final String UTILITY = "UTILITY";
 
+        /** Loại dòng hóa đơn dành cho điều chỉnh sau thanh toán (FR-BIL-12); không phải loại hóa đơn. */
+        public static final String ADJUSTMENT_ITEM = "ADJUSTMENT";
+
         public static final String ROOM_FEE_PREFIX = "HP";
         public static final String UTILITY_PREFIX = "DN";
 
@@ -1521,6 +1565,7 @@ public final class DmsConstants {
         public static final String DEPOSIT_REFUND = "DEPOSIT_REFUND";
         public static final String INVOICE_BATCH_ISSUE = "INVOICE_BATCH_ISSUE";
         public static final String INVOICE_CONFIRM_PAYMENT = "INVOICE_CONFIRM_PAYMENT";
+        public static final String INVOICE_ADJUST = "INVOICE_ADJUST";
         public static final String MAINTENANCE_CONCLUDE = "MAINTENANCE_CONCLUDE";
         public static final String CONTRACT_MOVE_OUT = "CONTRACT_MOVE_OUT";
         public static final String STORAGE_CREATE = "STORAGE_CREATE";

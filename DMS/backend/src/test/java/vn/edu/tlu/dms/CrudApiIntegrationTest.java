@@ -457,7 +457,7 @@ class CrudApiIntegrationTest {
                         searchByPage(
                                         "/api/maintenance-requests",
                                         "q",
-                                        mapper.readTree(created).get("code").asText())
+                                        mapper.readTree(created).get("code").asString())
                                 .with(asUser(staffId, "STAFF")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(1));
@@ -668,7 +668,7 @@ class CrudApiIntegrationTest {
                         searchByPage(
                                         "/api/contracts",
                                         "q",
-                                        mapper.readTree(result).get("code").asText())
+                                        mapper.readTree(result).get("code").asString())
                                 .with(asUser(staffId, "STAFF")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(1));
@@ -806,7 +806,7 @@ class CrudApiIntegrationTest {
                         searchByPage(
                                         "/api/invoices",
                                         "q",
-                                        mapper.readTree(result).get("code").asText())
+                                        mapper.readTree(result).get("code").asString())
                                 .with(asUser(staffId, "STAFF")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(1));
