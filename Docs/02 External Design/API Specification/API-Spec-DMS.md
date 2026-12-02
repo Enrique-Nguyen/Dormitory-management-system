@@ -1,6 +1,6 @@
 # Đặc tả API — DMS
 
-> **Phiên bản 0.29**, 22/11/2026, Nhóm 3 — Chuyên đề CNTT, 65CNTT
+> **Phiên bản 0.33**, 02/12/2026, Nhóm 3 — Chuyên đề CNTT, 65CNTT
 > Căn cứ: `SRS-DMS.md` v0.15 (mục 3, 6.2, 10), `SAD-DMS.md` v1.5, `DB-Design-DMS.md` v0.13, `DMS-UI-UX-Design.md` (mục 27.2)
 > Trạng thái: **đã chốt Q-API-01..07** (mục 9) theo thẩm định của nhóm
 
@@ -8,6 +8,10 @@
 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
+| 0.33 | 02/12/2026 | FR-BIL-11, FR-BIL-12 (SRS giữ 0.20): phát hành `POST /api/invoices/{id}/adjustments` (dòng điều chỉnh cho hóa đơn phát hành chưa thanh toán; hành động `add-adjustment` và danh sách `adjustableInvoices` trong chi tiết); phát hành `POST /api/debts/students/search-by-page`, `POST /api/debts/rooms/search-by-page` và xuất `.xlsx` bằng `POST /api/debts/export?kind=` (bộ lọc nằm trong body như các màn danh sách, thay cho `GET` vì `SearchRequest` chỉ nhận JSON); bộ lọc trạng thái hợp đồng dùng trường `status`. Mã lỗi `ADJUSTMENT_INVALID` được ánh xạ từ ràng buộc `invoice_total_amount_check`. `/api/me/debts` vẫn chưa phát hành. |
+| 0.32 | 30/11/2026 | SRS 0.20, không thêm endpoint hay mã lỗi: `/api/me/room/search-by-page` trả thêm `leaderName`, `roommateNames`; phản hồi tài khoản thêm `managementUnitName`, phản hồi đơn đăng ký thêm `preferredUnitName`; phát hành hóa đơn tạo thông báo `INVOICE_ISSUED`; tạo Staff/KTV thiếu đơn vị trả 400 `VALIDATION_FAILED` ở `managementUnitId`; `DMS_DEFAULT_PASSWORD` sai chính sách làm backend dừng lúc khởi động |
+| 0.31 | 30/11/2026 | SRS 0.19: không đổi endpoint hay schema; mật khẩu tạm lấy từ cấu hình `DMS_DEFAULT_PASSWORD` (phải đạt chính sách mật khẩu), để trống thì sinh ngẫu nhiên. Reset xóa thông tin mật khẩu cũ tại Keycloak trước khi đặt mật khẩu tạm |
+| 0.30 | 30/11/2026 | FR-ACC-11 (SRS 0.18): đăng nhập Google/Microsoft xử lý hoàn toàn tại Keycloak, không thêm endpoint DMS; hai endpoint reset mật khẩu gỡ thêm mọi liên kết tài khoản ngoài. |
 | 0.29 | 22/11/2026 | Màn hợp đồng nhập một lần: thêm `POST /api/applications/{id}/assign-contract` gộp phân giường, chốt ngày hợp đồng, đơn giá phòng riêng, mức cọc riêng và kích hoạt trong một transaction (mục 4.4). Danh sách và chi tiết hợp đồng trả thêm khối `summary` (chỗ ở, loại phòng, đơn giá, cọc). |
 | 0.28 | 19/11/2026 | Flyway V18: mở rộng body/response danh mục (trường, khoa, khóa, quê quán, năm học, tiện nghi, hạng mục sửa chữa), học kỳ, diện ưu tiên và vị trí kho; thêm mã lỗi `ACADEMIC_YEAR_OVERLAP`. |
 | 0.27 | 19/11/2026 | Flyway V16: mở rộng body/response đơn vị, tòa, tầng, loại phòng, phòng, giường theo trường nghiệp vụ đầy đủ; thêm mã lỗi `FLOOR_IN_USE`, `FLOOR_OUT_OF_RANGE`, `USER_UNIT_MISMATCH`. |
@@ -311,7 +315,7 @@ Các endpoint CRUD/search bên dưới theo contract 0.10. Những dòng phân g
 | GET | `/api/admin/users/{id}` | A | Chi tiết | FR-ACC-06 |
 | POST | `/api/admin/users/{id}/lock` | A | `{ reason }`; thu hồi phiên, không tự khóa tài khoản đang dùng | FR-ACC-06 |
 | POST | `/api/admin/users/{id}/unlock` | A | Mở khóa, xóa đếm đăng nhập sai/khóa tạm; không phục hồi phiên cũ | FR-ACC-02, 06 |
-| POST | `/api/admin/users/{id}/reset-password` | A | Như Staff nhưng cho mọi tài khoản | FR-ACC-07 |
+| POST | `/api/admin/users/{id}/reset-password` | A | Như Staff nhưng cho mọi tài khoản; cả hai endpoint reset đều gỡ liên kết Google/Microsoft | FR-ACC-07 |
 | PUT | `/api/admin/users/{id}/cross-unit-access` | A | `{ enabled: true }`; chỉ cho Staff; giá trị thay đổi thu hồi phiên để đăng nhập lại nhận quyền mới | FR-ACC-08 |
 | POST | `/api/admin/student-imports` | A | Import Excel, hai bước (mục 4.10) | FR-ACC-05 |
 | GET | `/api/admin/student-imports/template` | A | Tải file mẫu `.xlsx` | FR-ACC-05 |
@@ -351,7 +355,7 @@ Các alias sinh viên và endpoint chỉ sửa vẫn kiểm tra quyền tại Se
 | GET | `/api/beds/available` | St | Giường trống cho split view (mục 4.4). Tham số `applicationId` **hoặc** `transferRequestId` **hoặc** `storageRecordId` | FR-REG-08, FR-CON-07, 12 |
 | PUT | `/api/rooms/{id}/leader` | St | `{ studentId }`; phải đang ở trong phòng (BR-11); chỉ định lại đúng người đang là trưởng phòng thì không làm gì (idempotent, không ghi audit) | FR-ROOM-09 |
 | DELETE | `/api/rooms/{id}/leader` | St | Gỡ trưởng phòng `{ reason }` (lý do 5–500 ký tự); khi phòng không có trưởng phòng cũng không làm gì; 204 | FR-ROOM-09 |
-| POST | `/api/me/room/search-by-page` | S | Phòng, giường của tôi, bạn cùng phòng (họ tên), trưởng phòng; trang rỗng nếu không ở | FR-ROOM-08 |
+| POST | `/api/me/room/search-by-page` | S | Phòng, giường của tôi; `leaderName` (chuỗi hoặc null) và `roommateNames` (mảng họ tên, không gồm mình). Hai trường này chỉ có dữ liệu khi `assignmentKind=STAY`, và chỉ liệt kê người đang ở; không trả ID hay thông tin liên hệ. Trang rỗng nếu không ở | FR-ROOM-08 |
 
 Khung có DELETE phòng/giường chưa từng sử dụng; khi đã có lịch sử chỉ chuyển trạng thái CLOSED/RETIRED theo Policy. Không xóa lịch sử để cho phép xóa dữ liệu.
 
@@ -484,14 +488,14 @@ Cả hai danh sách hợp đồng nhận `studentId` là ID tài khoản sinh vi
 | GET | `/api/invoices/{id}` | S, St | Chi tiết, các dòng, `allowedActions`. Sinh viên: hóa đơn phí phòng của mình, hóa đơn điện nước của phòng mình đang ở hoặc đã ở trong tháng đó. Staff: điện nước theo đơn vị phòng, phí phòng theo học kỳ hóa đơn và lịch sử ở hoặc đơn nguyện vọng APPROVED/ASSIGNED trong đợt của học kỳ (`STAFF_UNIT_SCOPE`; đơn DRAFT/REJECTED/CANCELLED không gắn sinh viên vào đơn vị); ngoài scope trả 404 | FR-BIL-04, 10 |
 | POST | `/api/me/invoices/search-by-page` | S | Hóa đơn của tôi và của phòng tôi; lọc `type`, `status`, `q`, `billingMonth`, `totalAmountMin`, `totalAmountMax`, `dueDateFrom`, `dueDateTo` | FR-BIL-10 |
 | POST | `/api/invoices/{id}/confirm-payment` | St | UNPAID → PAID (mục 4.15); bắt buộc thuộc đơn vị ghi của Staff (`isInStaffUnit`), quyền tổng hợp không mở rộng ghi tài chính, ngoài scope trả 404 | FR-BIL-08 |
-| POST | `/api/invoices/{id}/adjustments` | St | **Chưa phát hành** (xem mục 6, hành động `add-adjustment` chưa có trong `allowedActions`). Thêm dòng điều chỉnh vào hóa đơn **UNPAID** này cho một hóa đơn đã PAID trước đó của cùng sinh viên / phòng: `{ adjustsInvoiceId, amount (âm / dương, ≠ 0), reason }`. Tổng hóa đơn sau điều chỉnh phải ≥ 0 → nếu âm: `409 ADJUSTMENT_INVALID`, `details: { totalAfter }` (CSDL cũng chặn bằng `CHECK (total_amount >= 0)`) | FR-BIL-12 |
+| POST | `/api/invoices/{id}/adjustments` | St | Thêm dòng điều chỉnh vào hóa đơn **UNPAID, nguồn ISSUED** này cho một hóa đơn đã PAID trước đó **cùng loại và cùng sinh viên (phí phòng) / cùng phòng (điện nước)**: `{ adjustsInvoiceId, amount (âm / dương, ≠ 0), reason (≤ 500 ký tự) }`. Cần `INVOICE_UPDATE` và đúng phạm vi ghi (quyền tổng hợp không mở rộng ghi; ngoài phạm vi trả 404). Khóa hai hóa đơn theo id tăng dần rồi ghi dòng `ADJUSTMENT` (`adjusts_invoice_id`, `note` = lý do), cập nhật tổng và ghi `audit_log` (`INVOICE_ADJUST`) trong một transaction; hóa đơn đã thanh toán không bị sửa. Hóa đơn đích đã thanh toán → `409 INVOICE_ALREADY_PAID`; hóa đơn nguồn không PAID, khác loại / chủ, trùng hóa đơn đích hoặc đích là hóa đơn tạo tay → `409 ADJUSTMENT_INVALID`; tổng sau điều chỉnh < 0 → `409 ADJUSTMENT_INVALID`, `details: { totalAfter }`; `amount = 0` hoặc lý do trống → 400. Trả chi tiết hóa đơn sau điều chỉnh | FR-BIL-12 |
 | GET | `/api/contracts/{id}/deposit-balance` | S, St | Sổ cọc: mức cọc, số dư, số cần bù, hạn bù, quá hạn (mục 4.16) | FR-BIL-09, 10 |
 | GET | `/api/contracts/{id}/deposit-transactions` | S, St | Lịch sử giao dịch sổ cọc của hợp đồng | FR-BIL-09, 10 |
 | POST | `/api/contracts/{id}/deposit-topup` | St | Xác nhận sinh viên nộp bù cọc. Chỉ dùng khi hợp đồng ACTIVE **và còn thiếu cọc**: `topupNeeded = 0` → `409 NO_TOPUP_REQUIRED`, `amount > topupNeeded` → `409 TOPUP_EXCEEDS_REQUIRED` (mục 5.7) | FR-BIL-09, 12 |
 | POST | `/api/contracts/{id}/deposit-refund` | St | Hoàn trả tiền cọc khi hợp đồng EXPIRED/TERMINATED **đã qua trả phòng**: thiếu `move_out_record` hoặc `refund_amount ≤ 0` → `409 INVALID_STATE_TRANSITION`; `amount` phải bằng số dư và `refund_amount` đã chốt; `amount ≤ balance` (ngược lại `409 REFUND_EXCEEDS_BALANCE`) và mỗi hợp đồng chỉ hoàn một lần | FR-BIL-13 |
-| POST | `/api/debts/students/search-by-page` | St | **Chưa phát hành.** Công nợ theo sinh viên: phí phòng chưa đóng, bù cọc (khi ACTIVE), số dư cọc âm sau trả phòng. Lọc `semesterId`, `buildingId`, `contractStatus`. Hiện đọc từng phần qua `/api/contracts/{id}/move-out/preview` và `/api/deposit-balances/search-by-page` | FR-BIL-11, FR-CON-10 |
-| POST | `/api/debts/rooms/search-by-page` | St | **Chưa phát hành.** Công nợ điện nước theo phòng; lọc `billingMonth`, `buildingId` | FR-BIL-11 |
-| GET | `/api/debts/export` | St | **Chưa phát hành.** Xuất `.xlsx` theo bộ lọc của hai API trên + `kind=STUDENT \| ROOM` | FR-BIL-11 |
+| POST | `/api/debts/students/search-by-page` | St | Công nợ theo sinh viên còn nợ: `unpaidRoomFee`, `unpaidInvoiceCount`, `oldestDueDate`, `overdue`, `topupNeeded` (bù cọc khi hợp đồng ACTIVE), `depositDebt` (số dư cọc âm sau trả phòng), `totalDebt`. Lọc `semesterId` (hóa đơn của kỳ và hợp đồng có phân phòng giao với kỳ), `buildingId` (sinh viên có lịch sử ở tòa; kết hợp kỳ thì trong kỳ), `status` (sinh viên có hợp đồng ở trạng thái đã chọn), `q` (mã hoặc họ tên). Sắp xếp `studentCode`, `fullName`, `unpaidRoomFee`, `unpaidInvoiceCount`, `oldestDueDate`, `topupNeeded`, `depositDebt`, `totalDebt`; mặc định `totalDebt,desc`. Cần `INVOICE_READ` và `DEPOSIT_READ`; Staff chỉ thấy đơn vị mình (hóa đơn theo `STAFF_UNIT_SCOPE`, cọc theo đơn vị nguyện vọng), quyền tổng hợp thấy mọi đơn vị | FR-BIL-11, FR-CON-10 |
+| POST | `/api/debts/rooms/search-by-page` | St | Công nợ điện nước theo phòng: `buildingCode`, `roomCode`, `unpaidUtility`, `unpaidInvoiceCount`, `oldestDueDate`, `overdue`. Lọc `billingMonth`, `buildingId`, `q` (mã phòng). Sắp xếp `buildingCode`, `roomCode`, `unpaidUtility`, `unpaidInvoiceCount`, `oldestDueDate`; mặc định `unpaidUtility,desc`. Cần `INVOICE_READ`; Staff chỉ thấy phòng thuộc đơn vị mình | FR-BIL-11 |
+| POST | `/api/debts/export?kind=STUDENT\|ROOM` | St | Xuất `.xlsx` theo đúng bộ lọc, phạm vi và quyền của hai API trên (body là `SearchRequest`; `kind` sai → 400 `VALIDATION_FAILED`). Tối đa 5.000 dòng, vượt thì 400 và yêu cầu lọc hẹp hơn. Định dạng ở mục 7.2 | FR-BIL-11 |
 | POST | `/api/me/debts/search-by-page` | S | **Chưa phát hành.** Công nợ của tôi (kể cả sau khi đã trả phòng) | FR-CON-10 |
 
 | Method | Path | Vai trò | Mô tả | FR |
@@ -1017,7 +1021,7 @@ Response chung:
 
 Thông báo phát hành tự động theo thiết kế FR-BIL-07 chưa nằm trong thay đổi sửa review này; không coi là đã triển khai.
 
-**Thao tác hóa đơn (05/11/2026):** response danh sách hóa đơn trả `allowedActions` là mảng (không còn null): chỉ có `edit` khi đủ INVOICE_UPDATE, `delete` khi đủ INVOICE_DELETE, hóa đơn UNPAID và nguồn MANUAL được server lưu trong `invoice.creation_source`. Nguồn ISSUED luôn khóa CRUD; lịch sử trạng thái không tự khóa hóa đơn MANUAL. Các thao tác chỉ được cấp cho Staff đúng phạm vi ghi hoặc Admin; quyền đọc tổng hợp không mở rộng quyền ghi. Chi tiết trả cùng các thao tác CRUD này và thêm `confirm-payment` nếu UNPAID, có INVOICE_UPDATE và đúng phạm vi ghi, kể cả hóa đơn đã phát hành có chi tiết/lịch sử. Sinh viên, hóa đơn PAID hoặc bản ghi ngoài phạm vi ghi trả mảng rỗng. Trạng thái ghi được tra cứu gộp cho các ID trên trang đã lọc quyền/phân trang; không gọi từng ID và không nhận nguồn tạo do client tự khai. Giao diện dùng `allowedActions` để hiện Sửa/Xóa ở danh sách/chi tiết; máy chủ tiếp tục khóa và kiểm tra lại khi lưu/xóa.
+**Thao tác hóa đơn (05/11/2026):** response danh sách hóa đơn trả `allowedActions` là mảng (không còn null): chỉ có `edit` khi đủ INVOICE_UPDATE, `delete` khi đủ INVOICE_DELETE, hóa đơn UNPAID và nguồn MANUAL được server lưu trong `invoice.creation_source`. Nguồn ISSUED luôn khóa CRUD; lịch sử trạng thái không tự khóa hóa đơn MANUAL. Các thao tác chỉ được cấp cho Staff đúng phạm vi ghi hoặc Admin; quyền đọc tổng hợp không mở rộng quyền ghi. Chi tiết trả cùng các thao tác CRUD này và thêm `add-adjustment` (hóa đơn ISSUED, UNPAID, đủ INVOICE_UPDATE, đúng phạm vi ghi và còn hóa đơn đã thanh toán cùng chủ để điều chỉnh; khi đó chi tiết có thêm `adjustableInvoices: [{ id, code, totalAmount }]`, tối đa 50) và `confirm-payment` nếu UNPAID, có INVOICE_UPDATE và đúng phạm vi ghi, kể cả hóa đơn đã phát hành có chi tiết/lịch sử. Sinh viên, hóa đơn PAID hoặc bản ghi ngoài phạm vi ghi trả mảng rỗng. Trạng thái ghi được tra cứu gộp cho các ID trên trang đã lọc quyền/phân trang; không gọi từng ID và không nhận nguồn tạo do client tự khai. Giao diện dùng `allowedActions` để hiện Sửa/Xóa ở danh sách/chi tiết; máy chủ tiếp tục khóa và kiểm tra lại khi lưu/xóa.
 
 ### 4.15. Xác nhận thanh toán
 
@@ -1310,7 +1314,7 @@ Tên hành động = đoạn cuối URL. Policy ở backend (SAD 4.3) cài đún
 | | IN_PROGRESS | | | `add-note`, `resolve` |
 | | RESOLVED | `accept`, `reopen` (người tạo) | `accept`, `reopen` (ticket do Staff tạo, hoặc sinh viên tạo đã trả phòng) | |
 | | CLOSED | | `conclude` (ticket phòng, chưa kết luận) | |
-| Hóa đơn | UNPAID | Staff đúng đơn vị / Admin, đủ quyền từng thao tác | `edit`, `delete` chỉ khi MANUAL + UNPAID; `confirm-payment` chỉ trong chi tiết. `add-adjustment` chưa phát hành (mục 3.6) | Nguồn ISSUED khóa CRUD, không khóa xác nhận thu tiền khi còn UNPAID |
+| Hóa đơn | UNPAID | Staff đúng đơn vị / Admin, đủ quyền từng thao tác | `edit`, `delete` chỉ khi MANUAL + UNPAID; `confirm-payment` chỉ trong chi tiết; `add-adjustment` chỉ trong chi tiết, hóa đơn ISSUED và có hóa đơn đã thanh toán cùng chủ | Nguồn ISSUED khóa CRUD, không khóa xác nhận thu tiền khi còn UNPAID |
 | Phiếu gửi đồ | chưa nhận lại | | `return-storage` | |
 
 *Ghi chú cho yêu cầu chuyển phòng:* Chỉ khi ở trạng thái `PENDING` mới có hành động. Sinh viên chủ yêu cầu có `cancel` (chỉ khi có quyền `ROOM_TRANSFER_DELETE`). Staff cùng đơn vị của giường hiện tại và ADMIN có `approve`, `reject` (chỉ khi có quyền `ROOM_TRANSFER_APPROVE`). Danh sách `allowedActions` trong chi tiết yêu cầu chuyển phòng luôn được lọc theo quyền thực tế của người xem (`guard.hasPermission(...)`), giúp giao diện chỉ hiển thị đúng các nút bấm người dùng được phép thực thi.
@@ -1350,7 +1354,7 @@ Mã lỗi theo ô: `REQUIRED`, `PATTERN`, `DUPLICATE_IN_FILE`, `INVALID`. Giới
 
 ### 7.2. File xuất công nợ
 
-`GET /api/debts/export?kind=STUDENT&semesterId=7`: một sheet, dòng tiêu đề tiếng Việt, tiền dạng số (định dạng `#,##0`), dòng cuối là tổng. Tên file: `cong-no-sinh-vien_<mã học kỳ>_<yyyyMMdd>.xlsx` qua header `Content-Disposition`.
+`POST /api/debts/export?kind=STUDENT` với body `{ "semesterId": 7 }`: một sheet, dòng tiêu đề tiếng Việt, tiền dạng số (định dạng `#,##0`), dòng cuối là tổng. Tên file: `cong-no-sinh-vien_<mã học kỳ>_<yyyyMMdd>.xlsx` qua header `Content-Disposition`.
 
 ---
 
@@ -1374,11 +1378,11 @@ Mã lỗi theo ô: `REQUIRED`, `PATTERN`, `DUPLICATE_IN_FILE`, `INVALID`. Giới
 | FR-CON-03..05 | `/api/contracts`, `/api/contracts/{id}`, `/api/me/contract(s)` |
 | FR-CON-06 | `/api/extension-requests/save-or-update`, `/api/extension-requests/*` (id hợp đồng nằm trong body, không có endpoint lồng theo hợp đồng) |
 | FR-CON-07, 08 | `/api/transfer-requests/save-or-update`, `/api/transfer-requests/*`; vào màn từ hành động `create-transfer-request` ở mục 6 |
-| FR-CON-09, 10, 13 | `/api/contracts/{id}/move-out[/preview]`; `/api/debts/*` và `/api/me/debts` chưa phát hành (mục 3.6) nên công nợ đọc qua preview trả phòng và `depositDebt` của sổ cọc |
+| FR-CON-09, 10, 13 | `/api/contracts/{id}/move-out[/preview]`; `/api/debts/students` đã phát hành (mục 3.6), `/api/me/debts` chưa phát hành nên sinh viên xem nợ qua sổ cọc và hóa đơn của mình |
 | FR-CON-11, 12 | `/api/contracts/{id}/storage-records`, `/api/storage-records/*` |
 | FR-MNT-01..10 | `/api/maintenance-requests/*`; tự đóng bằng job |
 | FR-BIL-01..03 | `/api/utility-rates`, `/api/utility-readings` |
-| FR-BIL-04..08, 12 | `/api/invoices/*` |
+| FR-BIL-04..08, 12 | `/api/invoices/*` (điều chỉnh: `/api/invoices/{id}/adjustments`) |
 | FR-BIL-09, 10, 13 | `/api/contracts/{id}/deposit*`, `/api/deposit-balances/search-by-page`, `/api/me/deposit-balances/search-by-page`; nhắc bù quá hạn bằng job `deposit.topup_due_days` và danh sách lọc qua `sort=topupOverdue,desc` |
 | FR-BIL-11 | `/api/debts/*` |
 | FR-NOT-01..03 | `/api/notifications/*` |
@@ -1446,5 +1450,5 @@ Cập nhật (bản 0.11, 15/10/2026): Thêm hành động `APPROVE` và mã quy
 ### Ghi chú triển khai PR #13 (25/10/2026)
 
 - Balance trả allowedActions theo quyền DEPOSIT_CREATE, phạm vi ghi và trạng thái. deposit-topup chỉ cho ACTIVE còn thiếu cọc; deposit-refund chỉ cho EXPIRED/TERMINATED có số dư dương bằng `refund_amount` của biên bản trả phòng và chưa hoàn. Cập nhật 0.22: chỉ GET chi tiết số dư tính allowedActions; item search-by-page trả danh sách rỗng. Student và Staff đọc tổng hợp ngoài đơn vị nhận danh sách rỗng. Backend vẫn kiểm tra lại mọi action.
-- Các endpoint preview hóa đơn, báo cáo/export công nợ trong bảng thiết kế là kế hoạch, không phải endpoint đã triển khai. DebtQuery chỉ phục vụ lời gọi Service nội bộ; frontend không gọi /billing/debt/student/{id} hoặc /billing/debt/room/{id}.
+- Các endpoint preview hóa đơn và `/api/me/debts` trong bảng thiết kế là kế hoạch, chưa triển khai. `/api/debts/*` (tra cứu và xuất) đã triển khai bằng `DebtService`. DebtQuery vẫn chỉ phục vụ lời gọi Service nội bộ; frontend không gọi /billing/debt/student/{id} hoặc /billing/debt/room/{id}.
 - Xác nhận thanh toán hiện nhận payerUserId hoặc payerName và paymentMethod; thời điểm xác nhận lấy từ server. paidAt/note trong ví dụ thiết kế 4.15 chưa phải field đầu vào của DTO hiện tại.

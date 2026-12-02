@@ -1,7 +1,9 @@
 package vn.edu.tlu.dms.billing.service.impl;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,6 +12,7 @@ import vn.edu.tlu.dms.account.service.AccountReferenceService;
 import vn.edu.tlu.dms.billing.api.InvoiceDtos;
 import vn.edu.tlu.dms.billing.domain.Invoice;
 import vn.edu.tlu.dms.billing.domain.InvoiceItem;
+import vn.edu.tlu.dms.billing.domain.InvoicesIssuedEvent;
 import vn.edu.tlu.dms.billing.repository.InvoiceItemRepository;
 import vn.edu.tlu.dms.billing.repository.InvoiceRepository;
 import vn.edu.tlu.dms.billing.service.InvoiceService;
@@ -53,6 +56,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -77,6 +81,7 @@ public class InvoiceServiceImpl implements InvoiceService {
     private final ConfigService config;
     private final AuditService audit;
     private final RoomReferenceService rooms;
+    private final ApplicationEventPublisher events;
 
     public InvoiceServiceImpl(
             InvoiceRepository invoices,
@@ -88,7 +93,9 @@ public class InvoiceServiceImpl implements InvoiceService {
             StatusHistoryService historyService,
             ConfigService config,
             AuditService audit,
-            RoomReferenceService rooms) {
+            RoomReferenceService rooms,
+            ApplicationEventPublisher events) {
+        this.events = events;
         this.invoices = invoices;
         this.items = items;
         this.currentUser = currentUser;
@@ -251,6 +258,101 @@ public class InvoiceServiceImpl implements InvoiceService {
         return toInvoiceResponse(invoice, true);
     }
 
+    /**
+     * Thêm dòng điều chỉnh vào hóa đơn phát hành chưa thanh toán. Hai hóa đơn được khóa theo id
+     * tăng dần rồi mới đọc lại trạng thái; chỉ điều chỉnh cho hóa đơn đã thanh toán của cùng
+     * sinh viên (phí phòng) hoặc cùng phòng (điện nước). Tổng sau điều chỉnh không được âm.
+     */
+    @Transactional
+    @Override
+    public InvoiceDtos.Response addAdjustment(Long id, InvoiceDtos.Adjustment input) {
+        scopeGuard.requirePermission(Permission.INVOICE_UPDATE);
+        scopeGuard.requireRole(Role.STAFF);
+        if (input.amount() == 0) {
+            throw BusinessException.invalid(
+                    ApiField.AMOUNT, ValidationMessage.ADJUSTMENT_AMOUNT_NONZERO);
+        }
+        String reason = input.reason().trim();
+        if (reason.isEmpty()) {
+            throw BusinessException.invalid(
+                    ApiField.REASON, ValidationMessage.ADJUSTMENT_REASON_REQUIRED);
+        }
+        Long adjustedId = input.adjustsInvoiceId();
+        if (id.equals(adjustedId)) {
+            throw BusinessException.conflict(ErrorCode.ADJUSTMENT_INVALID);
+        }
+        jdbc.query(
+                "SELECT id FROM invoice WHERE id IN (?, ?) ORDER BY id FOR UPDATE",
+                (row, index) -> row.getLong(1),
+                id,
+                adjustedId);
+        Invoice invoice = findAccessibleInvoice(id);
+        requireWritableInvoice(id);
+        Invoice adjusted = invoices.findById(adjustedId).orElseThrow(BusinessException::notFound);
+        requireWritableInvoice(adjustedId);
+        if (!InvoiceStatus.UNPAID.equals(invoice.getStatus())) {
+            throw BusinessException.conflict(ErrorCode.INVOICE_ALREADY_PAID);
+        }
+        boolean sameOwner =
+                InvoiceType.ROOM_FEE.equals(invoice.getType())
+                        ? Objects.equals(invoice.getStudentId(), adjusted.getStudentId())
+                        : Objects.equals(invoice.getRoomId(), adjusted.getRoomId());
+        if (!InvoiceSource.ISSUED.equals(invoice.getCreationSource())
+                || !InvoiceStatus.PAID.equals(adjusted.getStatus())
+                || !invoice.getType().equals(adjusted.getType())
+                || !sameOwner) {
+            throw BusinessException.conflict(ErrorCode.ADJUSTMENT_INVALID);
+        }
+        long before = invoice.getTotalAmount();
+        long totalAfter;
+        try {
+            totalAfter = Math.addExact(before, input.amount());
+        } catch (ArithmeticException overflow) {
+            throw BusinessException.invalid(
+                    ApiField.AMOUNT, ValidationMessage.ADJUSTMENT_AMOUNT_NONZERO);
+        }
+        if (totalAfter < 0) {
+            throw new BusinessException(
+                    ErrorCode.ADJUSTMENT_INVALID,
+                    HttpStatus.CONFLICT,
+                    Map.of(ApiField.TOTAL_AFTER, totalAfter));
+        }
+        InvoiceItem item = new InvoiceItem();
+        item.setInvoiceId(id);
+        item.setItemType(InvoiceType.ADJUSTMENT_ITEM);
+        item.setQuantity(BigDecimal.ONE);
+        item.setUnitPrice(input.amount());
+        item.setAmount(input.amount());
+        item.setAdjustsInvoiceId(adjustedId);
+        item.setNote(reason);
+        items.saveAndFlush(item);
+        invoice.setTotalAmount(totalAfter);
+        invoices.saveAndFlush(invoice);
+        audit.record(
+                currentUser.get().id(),
+                AuditAction.INVOICE_ADJUST,
+                EntityType.INVOICE,
+                id,
+                Map.of(ApiField.TOTAL_AMOUNT, before),
+                Map.of(
+                        ApiField.TOTAL_AMOUNT,
+                        totalAfter,
+                        ApiField.ADJUSTS_INVOICE_ID,
+                        adjustedId,
+                        ApiField.AMOUNT,
+                        input.amount()),
+                reason);
+        return toInvoiceResponse(invoice, true);
+    }
+
+    /** Ghi cần đúng đơn vị của hóa đơn; quyền tổng hợp chỉ mở rộng đọc, Admin được ghi mọi đơn vị. */
+    private void requireWritableInvoice(Long invoiceId) {
+        var actor = currentUser.get();
+        if (!actor.isAdmin() && !invoices.isInStaffUnit(invoiceId, actor.unitId())) {
+            throw BusinessException.notFound();
+        }
+    }
+
     /** Phát hành phí phòng theo học kỳ hiện tại, khóa sinh viên và ghi audit cùng transaction. */
     @Transactional
     @Override
@@ -329,6 +431,7 @@ public class InvoiceServiceImpl implements InvoiceService {
                                                 ((Number) row.get("student_id")).longValue()))
                         .toList();
 
+        var issued = new ArrayList<InvoicesIssuedEvent.IssuedInvoice>();
         int created = 0;
         int skipped = 0;
         long totalAmount = 0L;
@@ -399,6 +502,7 @@ public class InvoiceServiceImpl implements InvoiceService {
                     InvoiceStatus.UNPAID,
                     actor.id(),
                     "Phát hành hóa đơn phí phòng học kỳ " + semesterName);
+            issued.add(toIssuedInvoice(invoice));
 
             created++;
             totalAmount += price;
@@ -413,6 +517,7 @@ public class InvoiceServiceImpl implements InvoiceService {
                 null,
                 Map.of("type", InvoiceType.ROOM_FEE, "semesterId", semesterId, "result", result),
                 null);
+        publishIssued(issued);
         return result;
     }
 
@@ -504,6 +609,7 @@ public class InvoiceServiceImpl implements InvoiceService {
         args.add(billingMonth);
         List<Map<String, Object>> roomRows = jdbc.queryForList(sql, args.toArray());
 
+        var issued = new ArrayList<InvoicesIssuedEvent.IssuedInvoice>();
         int created = 0;
         int skipped = 0;
         long totalAmount = 0L;
@@ -607,6 +713,7 @@ public class InvoiceServiceImpl implements InvoiceService {
                     InvoiceStatus.UNPAID,
                     actor.id(),
                     "Phát hành hóa đơn điện nước kỳ " + billingMonth);
+            issued.add(toIssuedInvoice(invoice));
 
             created++;
             totalAmount += total;
@@ -626,7 +733,27 @@ public class InvoiceServiceImpl implements InvoiceService {
                 null,
                 auditValue,
                 null);
+        publishIssued(issued);
         return result;
+    }
+
+    /** Lấy dữ liệu tối thiểu của hóa đơn vừa tạo cho sự kiện thông báo. */
+    private InvoicesIssuedEvent.IssuedInvoice toIssuedInvoice(Invoice invoice) {
+        return new InvoicesIssuedEvent.IssuedInvoice(
+                invoice.getId(),
+                invoice.getCode(),
+                invoice.getType(),
+                invoice.getStudentId(),
+                invoice.getRoomId(),
+                invoice.getTotalAmount(),
+                invoice.getDueDate());
+    }
+
+    /** Phát một sự kiện cho cả đợt; đợt không tạo hóa đơn nào thì không phát. */
+    private void publishIssued(List<InvoicesIssuedEvent.IssuedInvoice> issued) {
+        if (!issued.isEmpty()) {
+            events.publishEvent(new InvoicesIssuedEvent(List.copyOf(issued)));
+        }
     }
 
     private Invoice findAccessibleInvoice(Long id) {
@@ -643,8 +770,51 @@ public class InvoiceServiceImpl implements InvoiceService {
                     .get(invoice.getSemesterId());
         }
         var actions = invoiceActions(List.of(invoice), detail);
-        return toInvoiceResponse(
-                invoice, detail, semester, actions.getOrDefault(invoice.getId(), List.of()));
+        List<String> actionList = actions.getOrDefault(invoice.getId(), List.of());
+        List<InvoiceDtos.AdjustableInvoice> adjustable = null;
+        // Điều chỉnh chỉ mở trong chi tiết cho hóa đơn phát hành còn thu được và có hóa đơn đã trả để bù.
+        if (detail
+                && actionList.contains(BusinessAction.CONFIRM_PAYMENT)
+                && InvoiceSource.ISSUED.equals(invoice.getCreationSource())) {
+            adjustable = findAdjustableInvoices(invoice);
+            if (adjustable.isEmpty()) {
+                adjustable = null;
+            } else {
+                actionList = new ArrayList<>(actionList);
+                actionList.add(BusinessAction.ADD_ADJUSTMENT);
+            }
+        }
+        return toInvoiceResponse(invoice, detail, semester, actionList, adjustable);
+    }
+
+    /** Hóa đơn đã thanh toán cùng loại, cùng sinh viên/phòng và nằm trong phạm vi ghi của người dùng. */
+    private List<InvoiceDtos.AdjustableInvoice> findAdjustableInvoices(Invoice invoice) {
+        boolean roomFee = InvoiceType.ROOM_FEE.equals(invoice.getType());
+        var actor = currentUser.get();
+        // Tên cột chỉ lấy từ hai giá trị cố định; mọi giá trị còn lại đều bind bằng dấu ?.
+        String ownerColumn = roomFee ? "student_id" : "room_id";
+        Long owner = roomFee ? invoice.getStudentId() : invoice.getRoomId();
+        return jdbc
+                .query(
+                        "SELECT id, code, total_amount FROM invoice WHERE type = ? AND status = ?"
+                                + " AND id <> ? AND "
+                                + ownerColumn
+                                + " = ? ORDER BY issued_at DESC, id DESC LIMIT 50",
+                        (row, index) ->
+                                new InvoiceDtos.AdjustableInvoice(
+                                        row.getLong("id"),
+                                        row.getString("code"),
+                                        row.getLong("total_amount")),
+                        invoice.getType(),
+                        InvoiceStatus.PAID,
+                        invoice.getId(),
+                        owner)
+                .stream()
+                .filter(
+                        candidate ->
+                                actor.isAdmin()
+                                        || invoices.isInStaffUnit(candidate.id(), actor.unitId()))
+                .toList();
     }
 
     private InvoiceDtos.Response toInvoiceResponse(
@@ -652,6 +822,15 @@ public class InvoiceServiceImpl implements InvoiceService {
             boolean detail,
             RoomReferenceService.SemesterLabel semester,
             List<String> actions) {
+        return toInvoiceResponse(invoice, detail, semester, actions, null);
+    }
+
+    private InvoiceDtos.Response toInvoiceResponse(
+            Invoice invoice,
+            boolean detail,
+            RoomReferenceService.SemesterLabel semester,
+            List<String> actions,
+            List<InvoiceDtos.AdjustableInvoice> adjustable) {
         List<InvoiceDtos.Item> itemResponses =
                 detail
                         ? items
@@ -688,7 +867,8 @@ public class InvoiceServiceImpl implements InvoiceService {
                 invoice.getPaidAt(),
                 itemResponses,
                 actions,
-                detail ? historyService.list(EntityType.INVOICE, invoice.getId()) : null);
+                detail ? historyService.list(EntityType.INVOICE, invoice.getId()) : null,
+                adjustable);
     }
 
     /** Tính thao tác theo quyền, phạm vi ghi, nguồn tạo và thanh toán trong một truy vấn cho cả trang. */

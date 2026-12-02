@@ -1,0 +1,398 @@
+{
+  "firstRun": {
+    "config": "hikari maximum-pool-size=2",
+    "suites": 45,
+    "tests": 543,
+    "failures": 0,
+    "errors": 6,
+    "skipped": 0,
+    "failedSuites": [
+      {
+        "name": "vn.edu.tlu.dms.SystemJobsIntegrationTest",
+        "tests": 14,
+        "failures": 0,
+        "errors": 6,
+        "skipped": 0
+      }
+    ]
+  },
+  "finalRun": {
+    "config": "pool mặc định, context cache 1, database ICU vi-VN mới, clean verify",
+    "suites": 45,
+    "tests": 543,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suitesDetail": [
+      {
+        "name": "vn.edu.tlu.dms.account.service.impl.StudentCatalogReferencesTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.account.service.impl.StudentImportServiceTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.ApplicationAssignmentIntegrationTest",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.BedOccupancyIntegrationTest",
+        "tests": 19,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.billing.service.impl.DepositTopupGuardTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.BillingConcurrencyIntegrationTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.CatalogApiIntegrationTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.CatalogMigrationIntegrationTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.CatalogServiceTest",
+        "tests": 25,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.common.api.GlobalExceptionHandlerTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.common.config.DtoTypeCoercionTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.common.support.PageQueryTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.contract.api.ContractDetailResponseTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.contract.service.impl.ContractActivationValidationTest",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.contract.service.impl.ContractExtensionRuleTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.ContractActivationIntegrationTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.ContractExtensionIntegrationTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.CrudApiIntegrationTest",
+        "tests": 67,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.CrudOperationalFilterTest",
+        "tests": 30,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.CrudSearchFilterTest",
+        "tests": 37,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.DepositIntegrationTest",
+        "tests": 27,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.DmsApplicationTests",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.InvoiceCrudScopeIntegrationTest",
+        "tests": 31,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.KeycloakAccountIntegrationTest",
+        "tests": 33,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.KeycloakJwtDecoderTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.MaintenanceConcludeIntegrationTest",
+        "tests": 19,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.MaintenanceConcludeRollbackIntegrationTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.MaintenanceRequestPolicyTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.ModuleDependencyTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.MoveOutIntegrationTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.notification.service.impl.ContractNotificationListenerTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.notification.service.impl.MaintenanceNotificationListenerTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.notification.service.impl.NotificationServiceImplTest",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.registration.service.impl.SummerChoiceApprovalTest",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.RoomApplicationPolicyTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.RoomCatalogServiceTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.RoomLeaderIntegrationTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.RoomTransferPolicyTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.SensitiveValuesTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.StorageIntegrationTest",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.StudentImportIntegrationTest",
+        "tests": 23,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.SummerChoiceIntegrationTest",
+        "tests": 18,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.SystemJobsIntegrationTest",
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.UserPreferenceConcurrencyIntegrationTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.edu.tlu.dms.UserPreferenceIntegrationTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ]
+  },
+  "jacocoLine": {
+    "all": {
+      "covered": 9038,
+      "total": 11074,
+      "percent": 81.61
+    },
+    "serviceImpl": {
+      "covered": 7329,
+      "total": 8748,
+      "percent": 83.78
+    },
+    "modules": {
+      "vn.edu.tlu.dms.account.service.impl": {
+        "covered": 1215,
+        "total": 1698,
+        "percent": 71.55
+      },
+      "vn.edu.tlu.dms.contract.service.impl": {
+        "covered": 1458,
+        "total": 1635,
+        "percent": 89.17
+      },
+      "vn.edu.tlu.dms.room.service.impl": {
+        "covered": 1077,
+        "total": 1294,
+        "percent": 83.23
+      },
+      "vn.edu.tlu.dms.billing.service.impl": {
+        "covered": 1075,
+        "total": 1178,
+        "percent": 91.26
+      },
+      "vn.edu.tlu.dms.maintenance.service.impl": {
+        "covered": 484,
+        "total": 578,
+        "percent": 83.74
+      },
+      "vn.edu.tlu.dms.common.service.impl": {
+        "covered": 435,
+        "total": 490,
+        "percent": 88.78
+      },
+      "vn.edu.tlu.dms.registration.service.impl": {
+        "covered": 1052,
+        "total": 1242,
+        "percent": 84.7
+      },
+      "vn.edu.tlu.dms.notification.service.impl": {
+        "covered": 533,
+        "total": 633,
+        "percent": 84.2
+      }
+    }
+  }
+}

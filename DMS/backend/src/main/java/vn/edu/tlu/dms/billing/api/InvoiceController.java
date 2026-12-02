@@ -50,6 +50,13 @@ public class InvoiceController {
         return service.confirmPayment(id, input);
     }
 
+    @RequirePrivilege(Permission.INVOICE_UPDATE)
+    @PostMapping("/api/invoices/{id}/adjustments")
+    public InvoiceDtos.Response addInvoiceAdjustment(
+            @PathVariable Long id, @Valid @RequestBody InvoiceDtos.Adjustment input) {
+        return service.addAdjustment(id, input);
+    }
+
     @RequirePrivilege(Permission.INVOICE_CREATE)
     @PostMapping("/api/invoices/issue-room-fee")
     public InvoiceDtos.BatchIssueResult issueRoomFeeInvoices(

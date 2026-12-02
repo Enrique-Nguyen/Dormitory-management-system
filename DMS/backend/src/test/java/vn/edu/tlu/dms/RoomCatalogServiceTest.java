@@ -11,6 +11,8 @@ import static org.mockito.Mockito.when;
 
 import jakarta.validation.Validation;
 
+import org.springframework.data.jpa.domain.Specification;
+import org.mockito.ArgumentMatchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -30,6 +32,7 @@ import vn.edu.tlu.dms.common.service.AuditService;
 import vn.edu.tlu.dms.maintenance.api.MaintenanceDtos;
 import vn.edu.tlu.dms.room.api.RoomTypeRequest;
 import vn.edu.tlu.dms.room.api.SemesterRequest;
+import vn.edu.tlu.dms.room.domain.Room;
 import vn.edu.tlu.dms.room.domain.RoomType;
 import vn.edu.tlu.dms.room.domain.Semester;
 import vn.edu.tlu.dms.room.repository.RoomRepository;
@@ -139,7 +142,7 @@ class RoomCatalogServiceTest {
     @Test
     void usedRoomTypeStillCannotChangeBedCount() {
         existingRoomType();
-        when(rooms.exists(any(org.springframework.data.jpa.domain.Specification.class))).thenReturn(true);
+        when(rooms.exists(ArgumentMatchers.<Specification<Room>>any())).thenReturn(true);
 
         assertThatThrownBy(() -> roomTypeService.saveOrUpdate(new RoomTypeRequest(
                 1L, null, (short) 6, null, null, null, null, null)))

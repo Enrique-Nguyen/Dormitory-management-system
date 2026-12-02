@@ -40,6 +40,10 @@ dms:
     close-resolved-cron: ${DMS_CLOSE_RESOLVED_CRON:0 0 * * * *}
     deposit-reminder-cron: ${DMS_DEPOSIT_REMINDER_CRON:0 0 * * * *}
     contract-reminder-cron: ${DMS_CONTRACT_REMINDER_CRON:0 0 8 * * *}
+  account:
+    # Mật khẩu tạm khi tạo/đặt lại tài khoản; để trống thì sinh ngẫu nhiên. Phải đạt passwordPolicy
+    # của Keycloak. Giá trị thật chỉ đặt ở cấu hình local không commit.
+    default-password: ${DMS_DEFAULT_PASSWORD:}
   keycloak-bootstrap:
     enabled: ${DMS_KEYCLOAK_BOOTSTRAP_ENABLED:false}
     username: ${DMS_KEYCLOAK_INITIAL_ADMIN_USERNAME:admin}

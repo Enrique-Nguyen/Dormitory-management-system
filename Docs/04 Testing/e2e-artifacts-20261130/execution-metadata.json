@@ -1,0 +1,48 @@
+{
+  "date": "2026-11-30",
+  "revision": "bffc264",
+  "branch": "feature/account-social-login",
+  "businessCodeChanged": false,
+  "committed": false,
+  "environment": {
+    "option": "B (không Docker)",
+    "postgresPort": 55432,
+    "realm": "dms-e2e",
+    "keycloakPort": 8181,
+    "backendPort": 8081,
+    "frontendPort": 5174,
+    "demoStackUntouched": true,
+    "java": "17",
+    "node": "24.11.1"
+  },
+  "frontend": {
+    "lint": "PASS",
+    "typecheck": "PASS",
+    "build": "PASS (cảnh báo bundle > 500 kB)"
+  },
+  "playwright": {
+    "passed": 14,
+    "failed": 0
+  },
+  "api": {
+    "passed": 197,
+    "blocked": 2,
+    "failed": 0
+  },
+  "ui": {
+    "passed": 60,
+    "failedHarness": 2,
+    "retestPassed": 4
+  },
+  "extra": {
+    "passed": 12,
+    "failed": 4
+  },
+  "integrityAfterRun": {
+    "duplicateOpenBed": 0,
+    "duplicateOpenStudent": 0,
+    "openAssignmentOnClosedContract": 0,
+    "duplicateRefund": 0
+  },
+  "harness": "DMS/backend/data/e2e2-* (Git bỏ qua, chưa nằm trong repo)"
+}

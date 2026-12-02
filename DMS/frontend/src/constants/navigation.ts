@@ -1,5 +1,6 @@
 import { Action, Permission, Role } from './authorization'
 import {
+  AccountBookOutlined,
   AuditOutlined,
   BankOutlined,
   BellOutlined,
@@ -129,6 +130,7 @@ export function permissionsForPath(path: string): Permission[] {
     'utilities/prices': [Permission.UTILITY_RATE_READ],
     utilities: [Permission.UTILITY_READING_READ],
     invoices: [Permission.INVOICE_READ],
+    debts: [Permission.INVOICE_READ],
     deposits: [Permission.DEPOSIT_READ],
     deposit: [Permission.DEPOSIT_READ],
     maintenance: [Permission.MAINTENANCE_READ],
@@ -261,6 +263,7 @@ export const staffNav: NavGroup[] = [
       item('Điện nước', '/staff/utilities', ThunderboltOutlined),
       item('Đơn giá điện nước', '/staff/utilities/prices', ThunderboltOutlined),
       item('Hóa đơn', '/staff/invoices', ReconciliationOutlined),
+      item('Công nợ', '/staff/debts', AccountBookOutlined),
       item('Tiền cọc', '/staff/deposits', WalletOutlined),
     ],
   },

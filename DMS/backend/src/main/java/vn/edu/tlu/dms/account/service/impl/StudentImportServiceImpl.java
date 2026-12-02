@@ -127,7 +127,7 @@ public class StudentImportServiceImpl implements StudentImportService {
     private List<ParsedRow> parse(MultipartFile file) {
         String name = file.getOriginalFilename();
         if (file.getSize() > StudentImport.MAX_BYTES) {
-            throw new BusinessException(ErrorCode.FILE_TOO_LARGE, HttpStatus.PAYLOAD_TOO_LARGE);
+            throw new BusinessException(ErrorCode.FILE_TOO_LARGE, HttpStatus.CONTENT_TOO_LARGE);
         }
         if (file.isEmpty() || name == null || !name.toLowerCase(Locale.ROOT).endsWith(".xlsx")) {
             throw invalidFile(List.of());
@@ -136,7 +136,7 @@ public class StudentImportServiceImpl implements StudentImportService {
         try (var stream = file.getInputStream()) {
             byte[] bytes = stream.readNBytes((int) StudentImport.MAX_BYTES + 1);
             if (bytes.length > StudentImport.MAX_BYTES) {
-                throw new BusinessException(ErrorCode.FILE_TOO_LARGE, HttpStatus.PAYLOAD_TOO_LARGE);
+                throw new BusinessException(ErrorCode.FILE_TOO_LARGE, HttpStatus.CONTENT_TOO_LARGE);
             }
             checkArchive(bytes);
             try (var workbook = new XSSFWorkbook(new ByteArrayInputStream(bytes))) {

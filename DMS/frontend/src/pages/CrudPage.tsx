@@ -1,4 +1,4 @@
-import { ConfirmPaymentModal, DepositLedgerModal } from '../features/billing'
+import { AdjustInvoiceModal, ConfirmPaymentModal, DepositLedgerModal } from '../features/billing'
 import { formatInvoicePeriod } from '../features/billing/presentation'
 import { EmptyState, InvoiceStatus, StatusBadge } from '../components'
 import PageHeader from '../components/layout/PageHeader'
@@ -86,6 +86,7 @@ import {
 } from '../features/crud/api'
 import { resources, billingUiLabels, crudDetailUiLabels, crudReferenceLabels, crudSecretFieldNames, crudStatusEntities, excelUiLabels, studentImportLabels } from '../features/crud/resources'
 import StudentImportPanel from '../features/account/StudentImportPanel'
+import SocialAccountLinks from '../features/account/SocialAccountLinks'
 import CrudExcelPanel from '../features/crud/CrudExcelPanel'
 import ReferenceSelect, { ReferenceLabel } from '../features/crud/ReferenceSelect'
 import { downloadWorkbook, exportFilteredRecords } from '../features/crud/excel'
@@ -93,6 +94,7 @@ import { BillingAction, InvoiceType, crudValueLabels, getStatus } from '../const
 import type { CrudColumn, CrudField, CrudFormSection, CrudRecord } from '../features/crud/types'
 import { api } from '../services/api/client'
 import { hasPermission } from '../services/api/auth'
+import type { AdjustableInvoice } from '../services/api/billing'
 import { errorMessage } from '../utils/errorMessages'
 import {
   formatDate,
@@ -107,7 +109,7 @@ function display(value: unknown): string {
   if (value == null || value === '') return '—'
   if (typeof value === 'boolean') return value ? 'Có' : 'Không'
   if (typeof value === 'number') return value.toLocaleString('vi-VN')
-  if (Array.isArray(value)) return value.map(display).join(', ')
+  if (Array.isArray(value)) return value.length ? value.map(display).join(', ') : '—'
   if (typeof value === 'object')
     return Object.values(value)
       .filter((v) => v != null && typeof v !== 'object')
@@ -160,6 +162,8 @@ function renderColumnCell(
     const label = readValue(row, key)
     if (label != null && label !== '') return <span>{display(label)}</span>
   }
+  if (column.valueLabels && typeof raw === 'string')
+    return <span>{column.valueLabels[raw] ?? raw}</span>
 
   // Cột Mã: font-mono text-xs
   const isCode =
@@ -209,6 +213,9 @@ function renderColumnCell(
   if (column.format === 'date') return formatDate(raw as string | null)
   if (column.format === 'datetime') return formatDateTime(raw as string | null)
   if (column.format === 'month') return formatMonth(raw as string | null)
+  // Danh sách giá trị đơn (ví dụ họ tên bạn cùng phòng) hiển thị thành chuỗi, không in dạng JSON.
+  if (Array.isArray(raw) && raw.every((item) => typeof item !== 'object'))
+    return <span>{display(raw)}</span>
   if (raw != null && typeof raw === 'object') {
     return <pre className="dms-detail-json">{JSON.stringify(raw, null, 2)}</pre>
   }
@@ -558,6 +565,7 @@ export default function CrudPage({
     !config.noCreate
   const canWrite = canCreate || canUpdate || canDelete
   const [paymentInvoice, setPaymentInvoice] = useState<CrudRecord | null>(null)
+  const [adjustInvoice, setAdjustInvoice] = useState<CrudRecord | null>(null)
   const [ledgerRecord, setLedgerRecord] = useState<CrudRecord | null>(null)
   const idKey = config.idKey ?? 'id'
   const writeEndpoint =
@@ -979,6 +987,16 @@ export default function CrudPage({
       row.allowedActions.includes(BillingAction.CONFIRM_PAYMENT)
     )
   }
+  /** Chỉ hiện điều chỉnh khi GET chi tiết hóa đơn trả action này và có hóa đơn đã thanh toán để bù. */
+  function canAdjustInvoice(row: CrudRecord) {
+    return (
+      resource === 'invoices' &&
+      Array.isArray(row.allowedActions) &&
+      row.allowedActions.includes(BillingAction.ADD_ADJUSTMENT) &&
+      Array.isArray(row.adjustableInvoices) &&
+      row.adjustableInvoices.length > 0
+    )
+  }
   function showTemporaryPassword(result: unknown, username?: unknown) {
     if (
       !result ||
@@ -1374,7 +1392,9 @@ export default function CrudPage({
     const isFieldDisabled = !isWritableField(field)
     if (isFieldDisabled) return (
       <Form.Item key={field.name} label={field.label}>
-        {renderViewFieldValue(field, displayRecord, resource)}
+        <div className="dms-view-field">
+          <div className="dms-view-value">{renderViewFieldValue(field, displayRecord, resource)}</div>
+        </div>
       </Form.Item>
     )
 
@@ -1481,6 +1501,7 @@ export default function CrudPage({
   return (
     <div className={`dms-crud-page${config.finance ? ' dms-finance-page' : ''}`}>
       {!embedded && <PageHeader title={config.title} />}
+      {resource === 'profile' && <SocialAccountLinks />}
 
       {studentAccountImport && excelOpen && (
         <Card title={studentImportLabels.panelTitle} style={{ marginBottom: 12 }}>
@@ -1893,6 +1914,15 @@ export default function CrudPage({
               <Button onClick={closeModal} disabled={busy} className="dms-btn-cancel">
                 Đóng
               </Button>
+              {isViewMode && activeRecord && canAdjustInvoice(activeRecord) && (
+                <Button
+                  icon={<EditOutlined />}
+                  onClick={() => setAdjustInvoice(activeRecord)}
+                  disabled={busy}
+                >
+                  {billingUiLabels.adjustButton}
+                </Button>
+              )}
               {isViewMode && activeRecord && canConfirmInvoicePayment(activeRecord) && (
                 <Button
                   type="primary"
@@ -2245,6 +2275,24 @@ export default function CrudPage({
           onSuccess={() => {
             if (activeRecord?.[idKey] === paymentInvoice[idKey]) {
               void showDetail(paymentInvoice)
+            }
+            void refresh()
+          }}
+        />
+      )}
+      {adjustInvoice && (
+        <AdjustInvoiceModal
+          invoiceId={Number(adjustInvoice.id)}
+          invoiceCode={adjustInvoice.code == null ? undefined : String(adjustInvoice.code)}
+          totalAmount={
+            adjustInvoice.totalAmount == null ? undefined : Number(adjustInvoice.totalAmount)
+          }
+          adjustable={adjustInvoice.adjustableInvoices as AdjustableInvoice[]}
+          open
+          onClose={() => setAdjustInvoice(null)}
+          onSuccess={() => {
+            if (activeRecord?.[idKey] === adjustInvoice[idKey]) {
+              void showDetail(adjustInvoice)
             }
             void refresh()
           }}

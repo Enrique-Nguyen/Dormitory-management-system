@@ -8,7 +8,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
@@ -18,6 +19,7 @@ import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.validation.Validation;
 
+import org.mockito.ArgumentMatchers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -89,7 +91,7 @@ class CrudSearchFilterTest {
 
     @Test
     void newFilterRangesAreValidated() throws Exception {
-        var json = new ObjectMapper().findAndRegisterModules();
+        var json = JsonMapper.builder().findAndAddModules().build();
         var validator = Validation.buildDefaultValidatorFactory().getValidator();
         var valid = json.readValue("{\"unitPrice\":0,\"totalAmountMin\":5,\"totalAmountMax\":5,"
                 + "\"effectiveFromFrom\":\"2026-01-01\",\"effectiveFromTo\":\"2026-01-01\","
@@ -103,7 +105,7 @@ class CrudSearchFilterTest {
 
     @Test
     void periodTimeRangesAndDepositAreValidated() throws Exception {
-        var json = new ObjectMapper().findAndRegisterModules();
+        var json = JsonMapper.builder().findAndAddModules().build();
         try (var factory = Validation.buildDefaultValidatorFactory()) {
             var validator = factory.getValidator();
             var valid = json.readValue("{\"depositAmount\":0,\"openAtFrom\":\"2026-01-01T00:00:00Z\","
@@ -123,14 +125,14 @@ class CrudSearchFilterTest {
     void invoiceForwardsRangeFiltersAndActorScope(boolean mine) throws Exception {
         var repository = mock(InvoiceRepository.class);
         var rooms = mock(RoomReferenceService.class);
-        var service = new InvoiceServiceImpl(repository, null, current, guard, null, null, null, null, audit, rooms);
+        var service = new InvoiceServiceImpl(repository, null, current, guard, null, null, null, null, audit, rooms, null);
         when(rooms.getSemesterLabels(any())).thenReturn(Map.of());
         when(current.get()).thenReturn(new Actor(10L, mine ? Role.STUDENT : Role.STAFF, 7L, false, false));
         when(repository.searchAccessibleInvoices(any(), any(), any(), anyBoolean(), anyBoolean(),
                 org.mockito.ArgumentMatchers.isNull(), anyBoolean(), any(), any(),
                 org.mockito.ArgumentMatchers.isNull(), any(), any(), any(), any(), any()))
                 .thenReturn(new PageImpl<>(List.of()));
-        SearchRequest input = new ObjectMapper().findAndRegisterModules().readValue(
+        SearchRequest input = JsonMapper.builder().findAndAddModules().build().readValue(
                 "{\"totalAmountMin\":0,\"totalAmountMax\":50,\"dueDateFrom\":\"2026-01-01\","
                         + "\"dueDateTo\":\"2026-01-31\",\"q\":\"A_%\"}", SearchRequest.class);
         service.searchByPage(input, mine);
@@ -149,7 +151,7 @@ class CrudSearchFilterTest {
     void invoiceOmittedRangesStayNullForCrossUnitStaff() {
         var repository = mock(InvoiceRepository.class);
         var rooms = mock(RoomReferenceService.class);
-        var service = new InvoiceServiceImpl(repository, null, current, guard, null, null, null, null, audit, rooms);
+        var service = new InvoiceServiceImpl(repository, null, current, guard, null, null, null, null, audit, rooms, null);
         when(rooms.getSemesterLabels(any())).thenReturn(Map.of());
         when(current.get()).thenReturn(new Actor(10L, Role.STAFF, 7L, true, false));
         when(repository.searchAccessibleInvoices(any(), any(), any(), anyBoolean(), anyBoolean(),
@@ -237,7 +239,7 @@ class CrudSearchFilterTest {
                 mock(JdbcTemplate.class), mock(OccupancyQuery.class), mock(SummerLeaveLookup.class),
                 mock(BedOccupancyService.class), mock(RoomReferenceService.class), mock(DepositService.class),
                 mock(StorageService.class), mock(ConfigService.class), audit);
-        var request = new ObjectMapper().findAndRegisterModules().readValue(
+        var request = JsonMapper.builder().findAndAddModules().build().readValue(
                 "{\"studentId\":42,\"startDateFrom\":\"2026-01-01\",\"startDateTo\":\"2026-02-01\","
                 + "\"endDateFrom\":\"2026-03-01\",\"endDateTo\":\"2026-04-01\",\"status\":\"PENDING\"}", SearchRequest.class);
         when(current.get()).thenReturn(new Actor(10L, Role.STUDENT, null, false, false));
@@ -260,7 +262,7 @@ class CrudSearchFilterTest {
 
     @Test
     void contractSearchValidatesIdsAndInclusiveDateRanges() throws Exception {
-        ObjectMapper dates = new ObjectMapper().findAndRegisterModules();
+        ObjectMapper dates = JsonMapper.builder().findAndAddModules().build();
         try (var factory = Validation.buildDefaultValidatorFactory()) {
             var validator = factory.getValidator();
             var valid = dates.readValue("{\"studentId\":1,\"startDateFrom\":\"2026-01-01\","
@@ -275,7 +277,7 @@ class CrudSearchFilterTest {
             assertThat(validator.validate(dates.readValue("{}", SearchRequest.class))).isEmpty();
             org.assertj.core.api.Assertions.assertThatThrownBy(() -> dates.readValue(
                     "{\"startDateFrom\":\"not-a-date\"}", SearchRequest.class))
-                    .isInstanceOf(com.fasterxml.jackson.databind.JsonMappingException.class);
+                    .isInstanceOf(tools.jackson.databind.DatabindException.class);
         }
     }
 
@@ -485,7 +487,8 @@ class CrudSearchFilterTest {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.searchByPage(
                 uncheckedRequest("{\"weight\":0}")))
                 .isInstanceOf(vn.edu.tlu.dms.common.exception.BusinessException.class);
-        org.mockito.Mockito.verify(repository, org.mockito.Mockito.never()).findAll(any(Specification.class), any(Pageable.class));
+        org.mockito.Mockito.verify(repository, org.mockito.Mockito.never())
+                .findAll(ArgumentMatchers.<Specification<vn.edu.tlu.dms.registration.domain.PriorityCategory>>any(), any(Pageable.class));
     }
 
     @Test
@@ -507,11 +510,13 @@ class CrudSearchFilterTest {
                 repository, null, null, null, null, current, guard, null, null, audit);
         when(current.get()).thenReturn(new Actor(10L, Role.STUDENT, null, false, false));
         var captured = new AtomicReference<Specification<vn.edu.tlu.dms.registration.domain.RegistrationPeriod>>();
-        when(repository.findAll(any(Specification.class), any(Pageable.class))).thenAnswer(invocation -> {
+        when(repository.findAll(
+                ArgumentMatchers.<Specification<vn.edu.tlu.dms.registration.domain.RegistrationPeriod>>any(),
+                any(Pageable.class))).thenAnswer(invocation -> {
             captured.set(invocation.getArgument(0));
             return new PageImpl<>(List.of(), invocation.getArgument(1), 31);
         });
-        var input = new ObjectMapper().findAndRegisterModules().readValue(
+        var input = JsonMapper.builder().findAndAddModules().build().readValue(
                 "{\"name\":\" Fall \" ,\"semesterId\":3,\"open\":false,\"openAtFrom\":\"2026-01-01T00:00:00Z\","
                         + "\"openAtTo\":\"2026-01-31T00:00:00Z\",\"closeAtFrom\":\"2026-02-01T00:00:00Z\","
                         + "\"closeAtTo\":\"2026-02-28T00:00:00Z\",\"page\":1,\"size\":10}", SearchRequest.class);
@@ -524,6 +529,18 @@ class CrudSearchFilterTest {
                     "openAt>=2026-01-01T00:00Z", "openAt<=2026-01-31T00:00Z",
                     "closeAt>=2026-02-01T00:00Z", "closeAt<=2026-02-28T00:00Z", "closeAt>");
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"floor\":1}", "{\"buildingId\":9}"})
+    void creatingFloorWithoutRequiredFieldReturnsValidationError(String json) throws Exception {
+        when(current.get()).thenReturn(new Actor(10L, Role.STAFF, 7L, false, false));
+        FakeJdbc jdbc = new FakeJdbc();
+        var service = new vn.edu.tlu.dms.room.service.impl.FloorServiceImpl(jdbc, new SqlPage(jdbc), current, guard, audit);
+        var input = JsonMapper.builder().build().readValue(json, vn.edu.tlu.dms.room.api.FloorRequest.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.saveOrUpdate(input))
+                .isInstanceOf(vn.edu.tlu.dms.common.exception.BusinessException.class);
+        assertThat(jdbc.writes()).isEmpty();
     }
 
     @Test
@@ -556,7 +573,7 @@ class CrudSearchFilterTest {
     void semesterNameAndDateBoundsCombineBeforePaging() throws Exception {
         var repository = mock(SemesterRepository.class);
         var service = new SemesterServiceImpl(repository, guard, current, audit, mock(CatalogService.class));
-        var input = new ObjectMapper().findAndRegisterModules().readValue(
+        var input = JsonMapper.builder().findAndAddModules().build().readValue(
                 "{\"name\":\" Fall \" ,\"startDateFrom\":\"2026-01-01\",\"startDateTo\":\"2026-01-31\","
                         + "\"endDateFrom\":\"2026-05-01\",\"endDateTo\":\"2026-05-31\",\"page\":1,\"size\":10}", SearchRequest.class);
         assertThat(pagePredicates(repository, () -> service.searchByPage(input)))

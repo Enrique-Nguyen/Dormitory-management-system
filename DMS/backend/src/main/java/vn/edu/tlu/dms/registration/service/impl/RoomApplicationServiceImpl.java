@@ -847,7 +847,8 @@ public class RoomApplicationServiceImpl implements RoomApplicationService {
                         ? RoomApplicationPolicy.allowedActions(
                                 a, current.get(), contract.live(), contract.holdActive())
                         : null,
-                detail ? history.list(EntityType.APPLICATION, a.getId()) : null);
+                detail ? history.list(EntityType.APPLICATION, a.getId()) : null,
+                accounts.unitNames(List.of(a.getPreferredUnitId())).get(a.getPreferredUnitId()));
     }
 
     /** Chỉ đơn ASSIGNED còn hợp đồng sống và phân phòng mở mới có thông tin giường đang giữ. */

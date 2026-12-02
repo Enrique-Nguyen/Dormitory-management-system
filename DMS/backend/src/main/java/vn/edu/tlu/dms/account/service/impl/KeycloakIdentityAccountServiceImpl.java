@@ -1,6 +1,7 @@
 package vn.edu.tlu.dms.account.service.impl;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -304,10 +305,65 @@ public class KeycloakIdentityAccountServiceImpl implements IdentityAccountServic
         }
     }
 
+    /** Gỡ mọi liên kết Google/Microsoft để reset thu hồi được cả đường đăng nhập qua bên ngoài. */
+    private void removeSocialLinks(String id) {
+        List<?> links =
+                client.get()
+                        .uri(usersPath() + "/{id}/federated-identity", id)
+                        .headers(headers -> headers.setBearerAuth(accessToken()))
+                        .retrieve()
+                        .body(List.class);
+        if (links == null) {
+            return;
+        }
+        for (Object value : links) {
+            if (value instanceof Map<?, ?> link) {
+                client.delete()
+                        .uri(
+                                usersPath() + "/{id}/federated-identity/{provider}",
+                                id,
+                                link.get("identityProvider"))
+                        .headers(headers -> headers.setBearerAuth(accessToken()))
+                        .retrieve()
+                        .toBodilessEntity();
+            }
+        }
+    }
+
+    /** Xóa thông tin mật khẩu hiện có của danh tính, giữ nguyên các loại xác thực khác. */
+    private void removePasswordCredentials(String id) {
+        List<?> credentials =
+                client.get()
+                        .uri(usersPath() + "/{id}/credentials", id)
+                        .headers(headers -> headers.setBearerAuth(accessToken()))
+                        .retrieve()
+                        .body(List.class);
+        if (credentials == null) {
+            return;
+        }
+        for (Object value : credentials) {
+            if (value instanceof Map<?, ?> credential
+                    && "password".equals(credential.get("type"))) {
+                client.delete()
+                        .uri(
+                                usersPath() + "/{id}/credentials/{credentialId}",
+                                id,
+                                credential.get("id"))
+                        .headers(headers -> headers.setBearerAuth(accessToken()))
+                        .retrieve()
+                        .toBodilessEntity();
+            }
+        }
+    }
+
     @Override
     public void resetAccountPassword(AppUser user, String temporaryPassword) {
         requireLinked(user);
         try {
+            removeSocialLinks(user.getKeycloakUserId());
+            // Xóa mật khẩu đang dùng để passwordHistory không chặn việc đặt lại cùng một mật khẩu
+            // mặc định; chính sách vẫn buộc người dùng chọn mật khẩu khác ở lần đổi tiếp theo.
+            removePasswordCredentials(user.getKeycloakUserId());
             client.put()
                     .uri(usersPath() + "/{id}/reset-password", user.getKeycloakUserId())
                     .headers(headers -> headers.setBearerAuth(accessToken()))
@@ -414,6 +470,13 @@ public class KeycloakIdentityAccountServiceImpl implements IdentityAccountServic
                 && response.getStatusCode().value() == HttpStatus.CONFLICT.value()) {
             return BusinessException.conflict(ErrorCode.DUPLICATE_USERNAME);
         }
+        // Chỉ ghi loại lỗi và mã HTTP; thân phản hồi/yêu cầu có thể chứa dữ liệu nhạy cảm.
+        LOGGER.warn(
+                "Lỗi gọi Keycloak: {} {}",
+                error.getClass().getSimpleName(),
+                error instanceof RestClientResponseException response
+                        ? response.getStatusCode().value()
+                        : "");
         return new BusinessException(
                 ErrorCode.IDENTITY_UNAVAILABLE, HttpStatus.SERVICE_UNAVAILABLE);
     }
@@ -494,7 +557,7 @@ public class KeycloakIdentityAccountServiceImpl implements IdentityAccountServic
                                     mapper.writerWithDefaultPrettyPrinter()
                                             .writeValueAsString(credentials),
                                     StandardCharsets.UTF_8);
-                        } catch (IOException error) {
+                        } catch (IOException | JacksonException error) {
                             credentials.remove(record);
                             throw new IllegalStateException(
                                     "Không lưu được mật khẩu cấp mới; rollback tài khoản hiện tại",

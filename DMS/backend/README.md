@@ -1,6 +1,6 @@
 # Khung CRUD và đăng nhập backend DMS
 
-Nhánh tích hợp: `develop`; thay đổi đi qua nhánh chức năng và PR theo README gốc. Backend giữ Spring Boot 3.5, Java 17+, PostgreSQL 16, Flyway và `ddl-auto: validate`.
+Nhánh tích hợp: `develop`; thay đổi đi qua nhánh chức năng và PR theo README gốc. Backend dùng Spring Boot 4.2.0, Java 17+, PostgreSQL 16, Flyway và `ddl-auto: validate`.
 
 ## Cấu trúc và cách đọc mã
 
@@ -49,6 +49,7 @@ API giữ tiền tố `/api`, dùng `/search-by-page` và `/save-or-update` theo
 - Lưu: POST `<writeBase>/save-or-update`, body phẳng `{ "id": null, ...các trường tạo mới }` để thêm; `{ "id": 15, ...các trường cần sửa }` để cập nhật. Không dùng URL `/{id}` hay PATCH cho lưu CRUD. HTTP **200 cho cả tạo và sửa**; ID không dương trả 400, ID không tồn tại/ngoài phạm vi trả 404, không tự tạo thay cho bản ghi sửa bị mất.
 - Các nhóm units/buildings/priority-categories đọc từ `/api/<resource>/search-by-page` nhưng ghi `/api/admin/<resource>/save-or-update`. Users đọc/ghi `/api/admin/users/...`. Sinh viên đọc `/api/students/...` hoặc `/api/admin/students/...`; Admin tạo/sửa tại `/api/admin/students/save-or-update`, Staff chỉ sửa tại `/api/students/save-or-update` trong phạm vi được cấp.
 - `saveOrUpdate` là một hàm public trong Service interface/Impl cho mỗi luồng CRUD. Controller khai OR CREATE/UPDATE; Impl kiểm tra chính xác quyền CREATE nếu ID trống hoặc UPDATE nếu có ID, rồi giữ scope/trạng thái/transaction/audit. Giao diện vẫn kiểm quyền Thêm/Sửa riêng.
+- Mật khẩu tạm khi tạo/đặt lại lấy từ `DMS_DEFAULT_PASSWORD` (đặt trong `backend/data/local-run/keycloak.env.local` hoặc `DMS/.env`, không commit; phải đạt passwordPolicy của Keycloak); để trống thì sinh ngẫu nhiên. Giá trị khác rỗng mà không đạt 8–64 ký tự có chữ và số thì backend dừng lúc khởi động; quy tắc không dùng lại mật khẩu cũ chỉ Keycloak kiểm được. Tài khoản cấp lần đầu bằng bootstrap vẫn dùng mật khẩu ngẫu nhiên.
 - Tạo tài khoản/sinh viên trả `{userId,temporaryPassword}` một lần như trước; sửa trả Profile/StudentMap. Không đưa mật khẩu tạm vào cache hồ sơ hay audit. Các resource khác trả dữ liệu sau khi lưu.
 - Sửa chữa giữ multipart: POST `/api/maintenance-requests/save-or-update`, phần JSON `data` chứa `id` và nội dung, phần `photos` cho ảnh khi tạo. Khi sửa chỉ đổi nội dung ticket OPEN, giữ ảnh/vị trí; không làm mất ảnh cũ.
 - Giường: POST `/api/beds/save-or-update` với `{id,roomId,code}`; tạo cần roomId, sửa không đổi phòng nguồn. DELETE và POST đổi trạng thái giữ endpoint riêng.
@@ -65,11 +66,13 @@ API giữ tiền tố `/api`, dùng `/search-by-page` và `/save-or-update` theo
 
 ## Giới hạn của khung
 
-Phạm vi hiện tại gồm khung CRUD, tài khoản/RBAC/Excel/audit, bốn job SYSTEM, các luồng TV4 (kết luận sửa chữa/trừ cọc, trả phòng, gửi nhận đồ, thông báo sự kiện) và các luồng billing/dashboard đã có. Các chức năng chi tiết còn lại: export báo cáo, xác minh ưu tiên, nối luồng phân giường/hủy giữ chỗ với đơn, kích hoạt/gia hạn hợp đồng, duyệt lựa chọn hè, điều chỉnh hóa đơn và công nợ nâng cao. Dịch vụ giường và chuyển phòng của TV2 đã có; các luồng khác tiếp tục gọi dịch vụ chung này.
+Phạm vi hiện tại gồm khung CRUD, tài khoản/RBAC/Excel/audit, bốn job SYSTEM, các luồng TV4 (kết luận sửa chữa/trừ cọc, trả phòng, gửi nhận đồ, thông báo sự kiện) và các luồng billing/dashboard đã có. Các chức năng chi tiết còn lại: xác minh ưu tiên, nối luồng phân giường/hủy giữ chỗ với đơn, kích hoạt/gia hạn hợp đồng, duyệt lựa chọn hè, công nợ của sinh viên (`/api/me/debts`) và xem trước phát hành hóa đơn. Dịch vụ giường và chuyển phòng của TV2 đã có; các luồng khác tiếp tục gọi dịch vụ chung này.
 
 Các giới hạn cụ thể liên quan đến chỗ ở và chuyển phòng:
 - Chưa phân lại giường đầu HK1 (`storageRecordId` trong API giường trống chưa triển khai, FR-CON-12 ngoài phạm vi hiện tại).
-- `GET /api/me/room` (nằm trong `OverviewController`, module notification) hiện chỉ trả phòng và giường cơ bản của sinh viên, chưa trả danh sách bạn cùng phòng và trưởng phòng theo FR-ROOM-08.
+- `POST /api/me/room/search-by-page` (`OverviewController`, module notification) trả thêm `leaderName` và `roommateNames` cho sinh viên đang ở (FR-ROOM-08).
+- Điều chỉnh hóa đơn (FR-BIL-12): `POST /api/invoices/{id}/adjustments` thêm dòng `ADJUSTMENT` vào hóa đơn phát hành chưa thanh toán để bù/trừ cho hóa đơn đã thanh toán của cùng sinh viên hoặc phòng; khóa hai hóa đơn theo id tăng dần, tổng sau điều chỉnh không âm (`409 ADJUSTMENT_INVALID`), ghi audit `INVOICE_ADJUST` cùng transaction. Công nợ (FR-BIL-11): `POST /api/debts/students/search-by-page`, `POST /api/debts/rooms/search-by-page` và `POST /api/debts/export?kind=STUDENT|ROOM` (.xlsx, tối đa 5.000 dòng) trong `DebtService`, chỉ đọc và lọc phạm vi đơn vị trước phân trang. Kiểm thử: `InvoiceAdjustmentIntegrationTest`, `DebtServiceIntegrationTest`.
+- Phát hành hóa đơn phát sự kiện `InvoicesIssuedEvent`; `InvoiceNotificationListener` tạo thông báo sau commit. Chưa đo thời gian khi phát hành khoảng 1.500 hóa đơn (NFR-PER-02).
 - TV3 cần gọi `occupyHold` / `convertHoldToStay` / `release` từ `BedOccupancyService` khi triển khai các luồng phân giường cho đơn đăng ký, kích hoạt hợp đồng và làm thủ tục trả phòng.
 
 Hợp đồng và hóa đơn chỉ sửa/xóa hồ sơ còn đủ điều kiện nêu trên. Lịch sử, audit và sổ cọc chỉ đọc. Xóa đơn đăng ký/ticket trên giao diện là hủy để giữ lịch sử. React không đưa các luồng xử lý chi tiết vào màn CRUD. Những endpoint xử lý đã có từ bước dựng backend được giữ lại, không mở rộng thêm.
@@ -120,6 +123,18 @@ SecurityConfig xác thực JWT (issuer/audience/chữ ký/expiry), CurrentUserIm
 
 Luồng session/BCrypt cũ đã được bỏ; ứng dụng chỉ xác thực qua Keycloak. Keycloak đã cấp JWT có thể còn sống tối đa 5 phút sau thay đổi ngoài DMS; thao tác từ DMS thu hồi ngay bằng version.
 
+## Đăng nhập Google và Microsoft (tùy chọn, FR-ACC-11)
+
+Người dùng đăng nhập bằng mật khẩu DMS, mở **Hồ sơ** và bấm **Liên kết Google/Microsoft**. Tài khoản ngoài chưa liên kết bị từ chối (luồng `dms-social-no-signup`), nên không phát sinh người dùng mới và DMS vẫn định danh bằng subject cũ. Đặt lại mật khẩu từ DMS gỡ mọi liên kết.
+
+1. Tạo ứng dụng OAuth kiểu Web:
+   - Google Cloud Console → APIs & Services → Credentials, redirect URI `http://localhost:8180/realms/dms/broker/google/endpoint`.
+   - Microsoft Entra → App registrations, chọn loại tài khoản gồm cả tổ chức và cá nhân, redirect URI `http://localhost:8180/realms/dms/broker/microsoft/endpoint`.
+2. Điền `DMS_GOOGLE_CLIENT_ID/SECRET`, `DMS_MICROSOFT_CLIENT_ID/SECRET` vào `DMS/.env` (mẫu ở `.env.example`). Có thể chỉ cấu hình một nhà cung cấp. Secret Microsoft có hạn dùng, hết hạn phải tạo lại.
+3. Khi Keycloak đang chạy, từ thư mục gốc: `powershell -ExecutionPolicy Bypass -File DMS\scripts\configure-social-login.ps1`. Chạy lại được. Bỏ biến không tự tắt nhà cung cấp đã tạo; hãy tắt trong trang quản trị Keycloak.
+4. Thêm `VITE_KEYCLOAK_SOCIAL_PROVIDERS=google,microsoft` (đúng các nhà cung cấp đã cấu hình) vào `DMS/frontend/.env.local`, rồi chạy lại frontend.
+
+Tạo lại realm từ đầu phải chạy lại script. Môi trường không phải localhost cần đổi redirect URI theo địa chỉ Keycloak thật (HTTPS).
 
 ## Kiểm tra
 

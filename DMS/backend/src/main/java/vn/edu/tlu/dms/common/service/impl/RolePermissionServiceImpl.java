@@ -1,8 +1,8 @@
 package vn.edu.tlu.dms.common.service.impl;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
@@ -173,13 +173,13 @@ public class RolePermissionServiceImpl implements RolePermissionService {
             }
             List<String> permissions = new ArrayList<>();
             for (JsonNode value : node) {
-                if (!value.isTextual()) {
+                if (!value.isString()) {
                     return Set.of();
                 }
-                permissions.add(value.textValue());
+                permissions.add(value.stringValue());
             }
             return validateSelectedPermissions(role, permissions);
-        } catch (JsonProcessingException | BusinessException exception) {
+        } catch (JacksonException | BusinessException exception) {
             return Set.of();
         }
     }
@@ -276,7 +276,7 @@ public class RolePermissionServiceImpl implements RolePermissionService {
     private String writePermissions(Set<String> permissions) {
         try {
             return mapper.writeValueAsString(permissions.stream().sorted().toList());
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException(PermissionMessage.SERIALIZATION_FAILED, exception);
         }
     }

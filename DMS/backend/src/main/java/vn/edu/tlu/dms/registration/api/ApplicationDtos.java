@@ -141,5 +141,6 @@ public final class ApplicationDtos {
             Hold hold,
             List<Priority> priorities,
             List<String> allowedActions,
-            List<StatusHistoryService.Entry> timeline) {}
+            List<StatusHistoryService.Entry> timeline,
+            String preferredUnitName) {}
 }

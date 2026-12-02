@@ -3,8 +3,8 @@
 
 | | |
 |---|---|
-| Phiên bản | **0.17** |
-| Ngày | 05/11/2026 |
+| Phiên bản | **0.20** |
+| Ngày | 30/11/2026 |
 | Học phần | Chuyên đề CNTT, lớp 65CNTT, Nhóm 3 |
 | Giảng viên | Hoàng Quốc Dũng |
 | Thành viên | Nguyễn Văn Séc, Nguyễn Phú Nguyên, Lê Đức Nguyên, Nguyễn Văn Quyền, Nguyễn Tiến Lộc |
@@ -15,6 +15,9 @@
 
 | Phiên bản | Ngày | Người thực hiện | Nội dung |
 |---|---|---|---|
+| 0.20 | 30/11/2026 | Nhóm 3 | Chốt khi sửa lỗi sau kiểm thử: thông báo hóa đơn điện nước gửi mọi thành viên đang ở, gồm trưởng phòng (thống nhất FR-BIL-04, AT-20 với UC-21); hóa đơn lập tay không sinh thông báo (FR-BIL-07); chỉ sinh viên đang ở được xem và được liệt kê là bạn cùng phòng (FR-ROOM-08); `DMS_DEFAULT_PASSWORD` không đạt chính sách thì backend dừng lúc khởi động (FR-ACC-05); trang Keycloak hiển thị tiếng Việt. |
+| 0.19 | 30/11/2026 | Nhóm 3 | Theo yêu cầu: khi tạo hoặc đặt lại tài khoản, mật khẩu tạm lấy từ cấu hình `DMS_DEFAULT_PASSWORD` (phải đạt chính sách mật khẩu), để trống thì sinh ngẫu nhiên; vẫn bắt đổi ở lần đăng nhập kế tiếp. Giá trị cố định chỉ dùng cho máy phát triển/demo. Sửa FR-ACC-05, FR-ACC-07 |
+| 0.18 | 30/11/2026 | Nhóm 3 | Theo yêu cầu: bổ sung FR-ACC-11 đăng nhập bằng Google/Microsoft qua Keycloak bằng cách người dùng tự liên kết; đặt lại mật khẩu (FR-ACC-07) gỡ mọi liên kết. |
 | 0.17 | 05/11/2026 | TV5 | Theo yêu cầu vận hành: phân biệt nguồn hóa đơn MANUAL/ISSUED. Hóa đơn tạo tay UNPAID được sửa tổng tiền/hạn đóng hoặc xóa trong phạm vi quyền; lịch sử trạng thái không tự khóa bản tạo tay. Hóa đơn phát hành tự động và mọi hóa đơn PAID khóa CRUD. Giữ lịch sử/audit và các ràng buộc tham chiếu tài chính. |
 | 0.16 | 04/11/2026 | Nhóm 3 | Theo review chuyên sâu module đăng ký KTX: FR-REG-01 KTV được xem đợt của đơn vị mình, tạo/sửa/xóa đợt ghi audit; FR-REG-05 danh sách đơn của Staff mặc định sắp điểm giảm dần, sinh viên không thấy trọng số diện ưu tiên; FR-REG-08 giường giữ chỗ phải thuộc đơn vị nguyện vọng của đơn, kể cả với ADMIN; FR-REG-14 lựa chọn hè chỉ tạo/sửa khi đợt hè của đơn vị đang mở, lựa chọn bị từ chối được sửa và gửi lại, rút lựa chọn chờ duyệt chuyển CANCELLED thay vì xóa. |
 | 0.15 | 04/11/2026 | Nhóm 3 | Chuẩn hóa danh mục dùng chung cho form, bộ lọc và Excel; trường/khoa/khóa/địa giới, tầng theo tòa, năm học, tiện nghi, hạng mục sửa chữa và vị trí kho dùng dữ liệu quản trị có tham chiếu. |
@@ -195,12 +198,13 @@ Quy ước chung cho mọi yêu cầu:
 | FR-ACC-02 | Sau 5 lần đăng nhập sai liên tiếp, tài khoản bị khóa tạm 15 phút [Giả định] | Tất cả | Should |
 | FR-ACC-03 | Đổi mật khẩu qua Keycloak, 8–64 ký tự, có chữ/số, không dùng lại mật khẩu hiện tại; mật khẩu tạm bắt hoàn tất UPDATE_PASSWORD trước khi được cấp token. JWT đã cấp trước thay đổi trực tiếp tại Keycloak có thể còn hiệu lực tối đa 5 phút | Tất cả | Must |
 | FR-ACC-04 | Người dùng xem và cập nhật hồ sơ cá nhân (số điện thoại, quê quán, liên hệ khẩn cấp); mã SV, họ tên, giới tính chỉ Admin sửa | Tất cả | Must |
-| FR-ACC-05 | Admin import danh sách sinh viên từ Excel: kiểm tra định dạng, báo lỗi theo từng dòng, bỏ qua mã SV đã tồn tại, tạo tài khoản với mật khẩu tạm ngẫu nhiên tại Keycloak và required action đổi mật khẩu | Admin | Must |
+| FR-ACC-05 | Admin import danh sách sinh viên từ Excel: kiểm tra định dạng, báo lỗi theo từng dòng, bỏ qua mã SV đã tồn tại, tạo tài khoản với mật khẩu tạm tại Keycloak (mật khẩu tạm lấy từ cấu hình `DMS_DEFAULT_PASSWORD` (phải đạt chính sách mật khẩu), để trống thì sinh ngẫu nhiên) và required action đổi mật khẩu | Admin | Must |
 | FR-ACC-06 | Admin tạo, khóa, mở khóa tài khoản Staff, Technician, Admin; gán/thay đổi vai trò và đơn vị quản lý, thu hồi token cũ | Admin | Must |
-| FR-ACC-07 | Đặt lại mật khẩu: Admin cho mọi tài khoản; Staff chỉ cho sinh viên có đơn trong đợt đang mở hoặc phân phòng còn hiệu lực tại đơn vị mình (BR-07). Trả mật khẩu tạm một lần, bắt đổi khi đăng nhập, xóa bộ đếm sai/khóa tạm và thu hồi mọi phiên cũ | Admin, Staff | Must |
+| FR-ACC-07 | Đặt lại mật khẩu: Admin cho mọi tài khoản; Staff chỉ cho sinh viên có đơn trong đợt đang mở hoặc phân phòng còn hiệu lực tại đơn vị mình (BR-07). Trả mật khẩu tạm một lần (mật khẩu tạm lấy từ cấu hình `DMS_DEFAULT_PASSWORD` (phải đạt chính sách mật khẩu), để trống thì sinh ngẫu nhiên), bắt đổi khi đăng nhập, xóa bộ đếm sai/khóa tạm và thu hồi mọi phiên cũ | Admin, Staff | Must |
 | FR-ACC-08 | Admin cấp quyền tổng hợp liên đơn vị cho một Staff cụ thể | Admin | Must |
 | FR-ACC-09 | Admin xem `AuditLog`, lọc theo người, loại thao tác, thời gian | Admin | Must |
 | FR-ACC-10 | Admin chọn STAFF/STUDENT/TECHNICIAN và tick quyền theo màn/thao tác; tìm màn, chọn tất cả quyền phù hợp, khôi phục mặc định vào bản nháp, lưu/hủy. Quyền ADMIN bất biến; PROFILE_READ bắt buộc. Lưu có version chống ghi đè và audit trước/sau; thu hồi quyền áp dụng cho mọi tài khoản cùng role từ lần gọi API tiếp theo | Admin | Must |
+| FR-ACC-11 | Đăng nhập bằng Google hoặc Microsoft (tài khoản cá nhân và tổ chức) qua Keycloak, khi môi trường có cấu hình. Người dùng đăng nhập bằng mật khẩu DMS rồi tự liên kết trong trang Hồ sơ; tài khoản ngoài chưa liên kết bị từ chối, không tự tạo hay tự ghép tài khoản theo email. Đăng nhập qua liên kết giữ nguyên subject, vai trò, phạm vi và trạng thái khóa. Đặt lại mật khẩu theo FR-ACC-07 gỡ mọi liên kết | Tất cả | Could |
 
 **Quy tắc phiên tài khoản Keycloak (v0.8):** khóa tài khoản, đổi tên đăng nhập/vai trò/đơn vị quản lý hoặc thay đổi quyền đọc liên đơn vị làm thu hồi các phiên cũ. Mở khóa chỉ cho phép đăng nhập mới, không phục hồi phiên đã thu hồi. Khởi tạo Admin phải bật cấu hình riêng và cung cấp mật khẩu; ứng dụng không tự tạo tài khoản demo và không dùng vai trò mock để vượt qua đăng nhập. Quên mật khẩu được xử lý bằng reset của người quản lý có quyền; chưa có đăng ký tự do hoặc gửi liên kết reset qua email.
 
@@ -219,7 +223,7 @@ Quy ước chung cho mọi yêu cầu:
 | FR-ROOM-05 | Staff đổi trạng thái vận hành phòng (Hoạt động / Bảo trì / Ngừng sử dụng) và giường (Hoạt động / Hỏng), có lý do. Không cho đặt Bảo trì, Ngừng, Hỏng khi phòng / giường còn phân phòng hiệu lực (BR-01) | Staff | Must |
 | FR-ROOM-06 | Không xóa phòng, giường đã từng có phân phòng; chỉ chuyển "Ngừng sử dụng" | Staff | Must |
 | FR-ROOM-07 | Tra cứu phòng theo tòa, tầng, loại, giới tính, còn chỗ; mỗi phòng hiển thị số giường trống / đang giữ / đang ở (tính ra, không lưu) | Staff | Must |
-| FR-ROOM-08 | Sinh viên xem thông tin phòng, giường, bạn cùng phòng (họ tên) và trưởng phòng của mình | Student | Must |
+| FR-ROOM-08 | Sinh viên xem thông tin phòng, giường, bạn cùng phòng (họ tên) và trưởng phòng của mình. Chỉ sinh viên đang ở được xem và được liệt kê; sinh viên đang giữ chỗ chỉ thấy phòng, giường của mình | Student | Must |
 | FR-ROOM-09 | Staff chỉ định **trưởng phòng** là một sinh viên đang ở (phân phòng loại đang ở) trong phòng; mỗi phòng tối đa một trưởng phòng; đổi trưởng phòng được lưu lịch sử | Staff | Must |
 | FR-ROOM-10 | Khi trưởng phòng chuyển phòng hoặc trả phòng, chỉ định tự gỡ; phòng còn người ở mà chưa có trưởng phòng hiển thị cảnh báo cho Staff | Hệ thống | Must |
 | FR-ROOM-11 | Staff quản lý học kỳ: tên, năm học, loại (HK1 / HK2 / Hè), ngày bắt đầu, ngày kết thúc | Staff | Must |
@@ -293,10 +297,10 @@ Có hai loại hóa đơn và một sổ cọc:
 | FR-BIL-01 | Staff cấu hình đơn giá điện (đ/kWh), nước (đ/m³), có ngày hiệu lực | Staff | Must |
 | FR-BIL-02 | Staff nhập chỉ số cuối kỳ theo phòng và loại đồng hồ; chỉ số đầu kỳ tự lấy từ chỉ số cuối kỳ trước. Với kỳ đầu chưa có lịch sử, Staff nhập chỉ số đầu; khi đã có lịch sử phải nhập đủ các kỳ liên tiếp, không tạo kỳ mới nếu thiếu kỳ liền trước. Từ chối nếu cuối < đầu, trừ trường hợp thay đồng hồ có ghi nhận theo FR-BIL-03 | Staff | Must |
 | FR-BIL-03 | Staff ghi nhận thay / reset đồng hồ (chỉ số cũ chốt, chỉ số mới bắt đầu, lý do) | Staff | Should |
-| FR-BIL-04 | Staff phát hành **hóa đơn điện nước theo phòng** cho kỳ điện nước: tiền điện = tiêu thụ × đơn giá điện, tiền nước = tiêu thụ × đơn giá nước; đơn giá chụp vào dòng hóa đơn. Hóa đơn gửi đến **trưởng phòng**; mọi thành viên đang ở trong phòng xem được. Hệ thống **không** chia cho từng sinh viên | Staff | Must |
+| FR-BIL-04 | Staff phát hành **hóa đơn điện nước theo phòng** cho kỳ điện nước: tiền điện = tiêu thụ × đơn giá điện, tiền nước = tiêu thụ × đơn giá nước; đơn giá chụp vào dòng hóa đơn. **Trưởng phòng** là người đại diện nộp; thông báo gửi mọi thành viên đang ở trong phòng, gồm trưởng phòng (phòng chưa có trưởng phòng vẫn gửi mọi thành viên), và mọi thành viên xem được. Hệ thống **không** chia cho từng sinh viên | Staff | Must |
 | FR-BIL-05 | Staff phát hành **hóa đơn phí phòng theo học kỳ** cho từng sinh viên đang ở trong học kỳ đó (với học kỳ hè: chỉ sinh viên đã đăng ký ở hè): số tiền = đơn giá học kỳ trên phân phòng hiệu lực tại ngày phát hành, **đủ cả học kỳ** kể cả khi vào ở hoặc rời đi giữa kỳ; chuyển phòng giữa kỳ không thu thêm hay hoàn chênh lệch. Đơn giá chụp vào dòng hóa đơn. Phạm vi Staff xem và phát hành xác định theo `semester_id` của hóa đơn (sinh viên có lịch sử ở tại đơn vị trong kỳ hoặc nộp đơn vào đơn vị cho đợt thuộc kỳ) | Staff | Must |
 | FR-BIL-06 | Không phát hành trùng: tối đa một hóa đơn phí phòng cho mỗi (sinh viên, học kỳ) và một hóa đơn điện nước cho mỗi (phòng, kỳ điện nước) | Hệ thống | Must |
-| FR-BIL-07 | Mọi hóa đơn có hạn đóng = ngày thông báo (phát hành) + **7 ngày** (cấu hình được); khi phát hành, hệ thống tạo thông báo cho người phải nộp. Quá hạn chưa thanh toán hiển thị nhãn **"Quá hạn"** | Hệ thống | Must |
+| FR-BIL-07 | Mọi hóa đơn có hạn đóng = ngày thông báo (phát hành) + **7 ngày** (cấu hình được); khi phát hành, hệ thống tạo thông báo cho người phải nộp (phí phòng: sinh viên; điện nước: theo FR-BIL-04). Hóa đơn lập tay (`MANUAL`) không sinh thông báo. Quá hạn chưa thanh toán hiển thị nhãn **"Quá hạn"** | Hệ thống | Must |
 | FR-BIL-08 | Staff xác nhận thanh toán (Chưa thanh toán → Đã thanh toán), lưu người nộp (với hóa đơn điện nước thường là trưởng phòng), người xác nhận, thời gian, hình thức. Hóa đơn đã thanh toán bị khóa chỉnh sửa. Với hóa đơn phí phòng, Staff chỉ được xác nhận nếu hóa đơn thuộc phạm vi đơn vị mình theo học kỳ (`semester_id`) | Staff | Must |
 | FR-BIL-09 | **Sổ cọc** cho mỗi hợp đồng gồm các giao dịch: thu cọc (FR-CON-01), trừ cọc (FR-MNT-10), bù cọc, hoàn cọc (FR-CON-09). Staff xác nhận khi sinh viên nộp bù cọc. Số dư cọc tính từ sổ, không lưu | Staff, Hệ thống | Must |
 | FR-BIL-10 | Sinh viên xem hóa đơn phí phòng của mình, hóa đơn điện nước của phòng mình, sổ cọc và số tiền cần bù của mình | Student | Must |
@@ -460,7 +464,7 @@ Không có tích hợp phần cứng. Không tích hợp hệ thống bên ngoà
 | AT-17 | Sinh viên đang có hợp đồng ACTIVE nộp đơn đợt mới | Bị từ chối, gợi ý dùng gia hạn | FR-REG-03 |
 | AT-18 | Kích hoạt hợp đồng ở N2 khi sinh viên mới nộp 1.000.000 đ | Bị từ chối (mức cọc N2 là 2.000.000 đ) | FR-CON-01, BR-10 |
 | AT-19 | Sinh viên K1 bị trừ 200.000 đ, chưa bù, làm trả phòng | Hoàn cọc 800.000 đ; không còn công nợ bù cọc | FR-CON-09, FR-CON-10, BR-10 |
-| AT-20 | Phát hành hóa đơn điện nước cho phòng có trưởng phòng | Một hóa đơn gắn với phòng; trưởng phòng nhận thông báo; các thành viên xem được; hạn đóng = ngày thông báo + 7 ngày | FR-BIL-04, FR-BIL-07 |
+| AT-20 | Phát hành hóa đơn điện nước cho phòng có trưởng phòng | Một hóa đơn gắn với phòng; trưởng phòng và các thành viên đang ở nhận thông báo, đều xem được; hạn đóng = ngày thông báo + 7 ngày | FR-BIL-04, FR-BIL-07 |
 | AT-21 | Trưởng phòng trả phòng | Phòng mất chỉ định trưởng phòng, Staff thấy cảnh báo | FR-ROOM-10, BR-11 |
 | AT-22 | Ticket của phòng CLOSED, Staff chọn nguyên nhân hao mòn tự nhiên | Không phát sinh trừ cọc | FR-MNT-09, BR-10 |
 | AT-23 | Khoản bù cọc quá 7 ngày chưa nộp | Nhãn "Quá hạn bù cọc", sinh viên nhận thông báo nhắc, có trong danh sách của Staff | FR-BIL-13 |

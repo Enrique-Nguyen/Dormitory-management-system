@@ -13,14 +13,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
@@ -180,7 +180,7 @@ class StudentImportIntegrationTest {
                         .andExpect(jsonPath("rows[2].errors[0].code").value("DUPLICATE_IN_FILE"))
                         .andReturn();
         JsonNode result = mapper.readTree(response.getResponse().getContentAsString());
-        String password = result.path("createdAccounts").get(0).path("temporaryPassword").asText();
+        String password = result.path("createdAccounts").get(0).path("temporaryPassword").asString();
         assertThat(password).hasSizeBetween(8, 64);
         assertThat(
                         jdbc.queryForObject(
@@ -383,7 +383,7 @@ class StudentImportIntegrationTest {
                                 "application/octet-stream",
                                 new byte[(int) StudentImport.MAX_BYTES + 1]),
                         true)
-                .andExpect(status().isPayloadTooLarge())
+                .andExpect(status().isContentTooLarge())
                 .andExpect(jsonPath("errorCode").value("FILE_TOO_LARGE"));
     }
 

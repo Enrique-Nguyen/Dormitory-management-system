@@ -18,6 +18,12 @@ public interface AuthService {
     /** Cấp mật khẩu tạm tại Keycloak, bắt đổi lần đầu, xóa khóa tạm và ghi audit. */
     TemporaryPassword resetPassword(AppUser user, Long actorId);
 
+    /**
+     * Lấy mật khẩu tạm khi tạo hoặc đặt lại tài khoản: dùng mật khẩu mặc định đã cấu hình
+     * (dms.account.default-password); nếu để trống thì sinh ngẫu nhiên.
+     */
+    String newTemporaryPassword();
+
     /** Thu hồi token và mọi phiên Keycloak của tài khoản hiện tại khi đăng xuất từ DMS. */
     void revokeCurrentIdentitySessions();
 }

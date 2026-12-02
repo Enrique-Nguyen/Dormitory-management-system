@@ -2,6 +2,7 @@
 // Hàm gọi API của module đặt ở services/api/billing.ts.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  addInvoiceAdjustment,
   confirmInvoicePayment,
   getDepositBalance,
   getStaffDashboard,
@@ -10,6 +11,7 @@ import {
   listDepositTransactions,
   recordDepositRefund,
   recordDepositTopup,
+  type AdjustInvoiceRequest,
   type ConfirmPaymentRequest,
   type IssueRoomFeeRequest,
   type IssueUtilityRequest,
@@ -87,6 +89,20 @@ export function useConfirmPayment(invoiceId: number) {
   return useMutation({
     mutationFn: (data: ConfirmPaymentRequest) =>
       confirmInvoicePayment(invoiceId, data),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['crud'] })
+      void queryClient.invalidateQueries({ queryKey: billingKeys.dashboard() })
+    },
+    onError,
+  })
+}
+
+/** Hook thêm dòng điều chỉnh vào hóa đơn chưa thanh toán (FR-BIL-12) */
+export function useAddInvoiceAdjustment(invoiceId: number) {
+  const queryClient = useQueryClient()
+  const onError = useApiErrorHandler()
+  return useMutation({
+    mutationFn: (data: AdjustInvoiceRequest) => addInvoiceAdjustment(invoiceId, data),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['crud'] })
       void queryClient.invalidateQueries({ queryKey: billingKeys.dashboard() })

@@ -9,7 +9,7 @@ API CRUD hiện tại dùng POST `.../search-by-page` cho danh sách/lookup và 
 | Thư mục | Nội dung |
 |---|---|
 | `Docs/` | Tài liệu theo giai đoạn: yêu cầu (SRS), thiết kế (SAD, CSDL, API, giao diện), kiểm thử, nhận xét, thuyết trình |
-| `DMS/backend` | Spring Boot 3.5, Java 17, Maven (`mvnw`), PostgreSQL, Flyway |
+| `DMS/backend` | Spring Boot 4.2.0, Java 17, Maven (`mvnw`), PostgreSQL, Flyway |
 | `DMS/frontend` | React 19, Vite, TypeScript, Ant Design, TanStack Query |
 | `DMS/docker-compose.yml` | PostgreSQL 16 cho môi trường phát triển |
 
@@ -215,7 +215,7 @@ $env:DMS_KEYCLOAK_INITIAL_ADMIN_PASSWORD = '<mat-khau-rieng-co-chu-va-so>'
 .\mvnw.cmd spring-boot:run
 ```
 
-Sau khi cấp xong, bỏ cờ bootstrap. Terminal React chạy `npm.cmd ci`, `npm.cmd run dev`. Realm template chỉ có service account, không có người dùng demo. Realm đã tồn tại sẽ được giữ nguyên khi restart; sửa JSON không tự ghi đè cấu hình realm hiện có. Thay đổi client/mapper/policy của realm đã chạy cần áp dụng qua Admin Console hoặc Admin REST có kiểm soát.
+Sau khi cấp xong, bỏ cờ bootstrap. Terminal React chạy `npm.cmd ci`, `npm.cmd run dev`. Realm template chỉ có service account, không có người dùng demo. Realm đã tồn tại sẽ được giữ nguyên khi restart; sửa JSON không tự ghi đè cấu hình realm hiện có. Với realm tạo trước ngày 30/11/2026, bật tiếng Việt tại Admin Console: Realm settings → Localization → bật Internationalization, Supported locales và Default locale là `vi`, rồi Save. Thay đổi client/mapper/policy của realm đã chạy cần áp dụng qua Admin Console hoặc Admin REST có kiểm soát.
 
 ### Cách đọc code
 

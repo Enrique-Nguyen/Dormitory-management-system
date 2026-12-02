@@ -3,6 +3,7 @@ package vn.edu.tlu.dms.account.service.impl;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +18,7 @@ import vn.edu.tlu.dms.account.repository.ManagementUnitRepository;
 import vn.edu.tlu.dms.account.repository.StudentProfileRepository;
 import vn.edu.tlu.dms.account.service.AuthService;
 import vn.edu.tlu.dms.account.service.IdentityAccountService;
+import vn.edu.tlu.dms.common.constants.DmsConstants.AccountPolicy;
 import vn.edu.tlu.dms.common.constants.DmsConstants.AuditAction;
 import vn.edu.tlu.dms.common.exception.BusinessException;
 import vn.edu.tlu.dms.common.security.CurrentUser;
@@ -51,6 +53,8 @@ public class AuthServiceImpl implements AuthService {
 
     private final SecureRandom random = new SecureRandom();
 
+    private final String defaultPassword;
+
     public AuthServiceImpl(
             AppUserRepository users,
             ManagementUnitRepository units,
@@ -60,7 +64,14 @@ public class AuthServiceImpl implements AuthService {
             IdentityAccountService identities,
             AuditService audit,
             EntityManager entityManager,
-            RolePermissionService rolePermissions) {
+            RolePermissionService rolePermissions,
+            @Value("${dms.account.default-password:}") String defaultPassword) {
+        // Dừng ngay lúc khởi động, tránh lỗi bị hiểu nhầm là Keycloak chưa sẵn sàng.
+        if (!defaultPassword.isBlank()
+                && !defaultPassword.matches(AccountPolicy.PASSWORD_PATTERN)) {
+            throw new IllegalStateException(AccountPolicy.DEFAULT_PASSWORD_INVALID);
+        }
+        this.defaultPassword = defaultPassword;
         this.users = users;
         this.units = units;
         this.students = students;
@@ -131,9 +142,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public TemporaryPassword resetPassword(AppUser user, Long actorId) {
-        byte[] bytes = new byte[18];
-        random.nextBytes(bytes);
-        String temporary = "Kt7" + Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        String temporary = newTemporaryPassword();
         user.setPasswordHash(null);
         user.setMustChangePassword(true);
         user.setFailedLoginCount(0);
@@ -145,6 +154,16 @@ public class AuthServiceImpl implements AuthService {
         audit.record(
                 actorId, AuditAction.USER_RESET_PASSWORD, "USER", user.getId(), null, null, null);
         return new TemporaryPassword(user.getId(), temporary);
+    }
+
+    @Override
+    public String newTemporaryPassword() {
+        if (!defaultPassword.isBlank()) {
+            return defaultPassword;
+        }
+        byte[] bytes = new byte[18];
+        random.nextBytes(bytes);
+        return "Kt7" + Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
     @Override

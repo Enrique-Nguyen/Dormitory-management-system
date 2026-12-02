@@ -9,7 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
@@ -17,6 +17,7 @@ import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Root;
 import jakarta.validation.Validation;
 
+import org.mockito.ArgumentMatchers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -323,7 +324,7 @@ class CrudOperationalFilterTest {
     }
 
     private static SearchRequest request(Map<String, Object> fields) {
-        return new ObjectMapper().findAndRegisterModules().convertValue(fields, SearchRequest.class);
+        return JsonMapper.builder().findAndAddModules().build().convertValue(fields, SearchRequest.class);
     }
 
     private static final class Fixture {
@@ -343,7 +344,7 @@ class CrudOperationalFilterTest {
         }
 
         private OverviewServiceImpl overview() {
-            return new OverviewServiceImpl(pages, guard, current);
+            return new OverviewServiceImpl(pages, guard, current, null, null);
         }
 
         private SummerCrudServiceImpl summer() {
@@ -397,12 +398,13 @@ class CrudOperationalFilterTest {
         private final ScopeGuard guard = mock(ScopeGuard.class);
         private final ConfigServiceImpl service = new ConfigServiceImpl(
                 repository, mock(CurrentUser.class), guard, mock(AuditService.class));
+        @SuppressWarnings("unchecked")
         private final Root<SystemConfig> root = mock(Root.class, RETURNS_DEEP_STUBS);
         private final CriteriaBuilder builder = mock(CriteriaBuilder.class, RETURNS_MOCKS);
         private final ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
 
         private ConfigFixture() {
-            when(repository.findAll(any(Specification.class), any(Pageable.class)))
+            when(repository.findAll(ArgumentMatchers.<Specification<SystemConfig>>any(), any(Pageable.class)))
                     .thenReturn(Page.empty());
         }
 

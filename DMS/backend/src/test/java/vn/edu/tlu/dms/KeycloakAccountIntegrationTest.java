@@ -10,16 +10,16 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 import jakarta.persistence.EntityManager;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestComponent;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -450,7 +450,7 @@ class KeycloakAccountIntegrationTest {
                                     String.class,
                                     role));
             var codes = new ArrayList<String>();
-            stored.forEach(value -> codes.add(value.asText()));
+            stored.forEach(value -> codes.add(value.asString()));
             assertThat(codes)
                     .doesNotHaveDuplicates()
                     .containsExactlyInAnyOrderElementsOf(migrationPermissionsForRole(role));
@@ -697,16 +697,16 @@ class KeycloakAccountIntegrationTest {
         assertThat(audit.get("entity_id")).isNull();
         JsonNode before = mapper.readTree((String) audit.get("old_value"));
         JsonNode after = mapper.readTree((String) audit.get("new_value"));
-        assertThat(before.path("role").asText()).isEqualTo(Role.STAFF);
+        assertThat(before.path("role").asString()).isEqualTo(Role.STAFF);
         assertThat(before.path("version").asLong()).isZero();
         assertThat(before.path("permissions").size())
                 .isEqualTo(migrationPermissionsForRole(Role.STAFF).size());
-        assertThat(after.path("role").asText()).isEqualTo(Role.STAFF);
+        assertThat(after.path("role").asString()).isEqualTo(Role.STAFF);
         assertThat(after.path("version").asLong()).isEqualTo(1);
         assertThat(after.path("permissions").size())
                 .isEqualTo(migrationPermissionsForRole(Role.STAFF).size() - 1);
         var afterCodes = new ArrayList<String>();
-        after.path("permissions").forEach(value -> afterCodes.add(value.asText()));
+        after.path("permissions").forEach(value -> afterCodes.add(value.asString()));
         assertThat(afterCodes).doesNotContain(Permission.ROOM_DELETE);
         assertThat(
                         jdbc.queryForObject(
@@ -806,7 +806,7 @@ class KeycloakAccountIntegrationTest {
 
     private JsonNode matrixPrivilege(JsonNode matrix, String code) {
         return matrixPrivileges(matrix).stream()
-                .filter(privilege -> code.equals(privilege.path("code").asText()))
+                .filter(privilege -> code.equals(privilege.path("code").asString()))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("Thiếu ô quyền " + code));
     }
@@ -846,6 +846,33 @@ class KeycloakAccountIntegrationTest {
         }
         jdbc.update("UPDATE app_user SET role=?,management_unit_id=? WHERE id=?", role, unitId, id);
         return token(subject, role, 0);
+    }
+
+    @Test
+    void creatingUnitRoleWithoutUnitIsAFieldErrorAndCreatesNothing() throws Exception {
+        for (String role : new String[] {"STAFF", "TECHNICIAN"}) {
+            String newName = "nounit-" + UUID.randomUUID().toString().substring(0, 8);
+            String body =
+                    "{\"username\":\"%s\",\"fullName\":\"Thiếu đơn vị\",\"role\":\"%s\"}"
+                            .formatted(newName, role);
+            mvc.perform(
+                            post("/api/admin/users/save-or-update")
+                                    .with(token(subject, "ADMIN", 0))
+                                    .contentType(MediaType.APPLICATION_JSON)
+                                    .content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errorCode").value("VALIDATION_FAILED"))
+                    .andExpect(
+                            result ->
+                                    assertThat(result.getResponse().getContentAsString())
+                                            .contains("managementUnitId"));
+            assertThat(
+                            jdbc.queryForObject(
+                                    "SELECT count(*) FROM app_user WHERE username=?",
+                                    Long.class,
+                                    newName))
+                    .isZero();
+        }
     }
 
     private Long createLinkedUser(String role, Long unitId, boolean crossUnitAccess) {

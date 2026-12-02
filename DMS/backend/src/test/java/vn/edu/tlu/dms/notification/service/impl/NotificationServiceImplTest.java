@@ -31,8 +31,7 @@ import vn.edu.tlu.dms.common.security.ScopeGuard;
 import vn.edu.tlu.dms.notification.domain.Notification;
 import vn.edu.tlu.dms.notification.repository.NotificationRepository;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.json.JsonMapper;
 import java.lang.reflect.Method;
 import java.time.OffsetDateTime;
 import java.util.Arrays;
@@ -66,7 +65,7 @@ class NotificationServiceImplTest {
         service = new NotificationServiceImpl(repository, jdbc, currentUser, mock(ScopeGuard.class));
         OffsetDateTime from = OffsetDateTime.parse("2025-12-31T17:00:00Z");
         OffsetDateTime to = OffsetDateTime.parse("2026-01-01T17:00:00Z");
-        SearchRequest request = new ObjectMapper().registerModule(new JavaTimeModule()).readValue(
+        SearchRequest request = JsonMapper.builder().build().readValue(
                 "{\"page\":1,\"size\":10,\"q\":\"abc\",\"unread\":true,"
                         + "\"from\":\"2026-01-01T00:00:00+07:00\",\"to\":\"2026-01-02T00:00:00+07:00\"}",
                 SearchRequest.class);
@@ -84,7 +83,7 @@ class NotificationServiceImplTest {
 
     @Test
     void searchRejectsReversedTimeRangeBeforeQuerying() throws Exception {
-        SearchRequest request = new ObjectMapper().registerModule(new JavaTimeModule()).readValue(
+        SearchRequest request = JsonMapper.builder().build().readValue(
                 "{\"from\":\"2026-01-02T00:00:00Z\",\"to\":\"2026-01-01T00:00:00Z\"}", SearchRequest.class);
         assertThatThrownBy(() -> service.searchByPage(request)).isInstanceOf(BusinessException.class);
         verifyNoInteractions(jdbc);
