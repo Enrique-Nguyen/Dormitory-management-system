@@ -37,6 +37,21 @@ export interface InvoiceDetail {
   paidAt: string | null
   items: InvoiceItem[] | null
   allowedActions: string[]
+  /** Hóa đơn đã thanh toán có thể điều chỉnh; chỉ có trong chi tiết khi được phép điều chỉnh. */
+  adjustableInvoices: AdjustableInvoice[] | null
+}
+
+export interface AdjustableInvoice {
+  id: number
+  code: string
+  totalAmount: number
+}
+
+export interface AdjustInvoiceRequest {
+  adjustsInvoiceId: number
+  /** Âm giảm, dương tăng tổng hóa đơn chưa thanh toán; khác 0. */
+  amount: number
+  reason: string
 }
 
 export interface IssueRoomFeeRequest {
@@ -158,6 +173,13 @@ export async function confirmInvoicePayment(
   data: ConfirmPaymentRequest,
 ): Promise<void> {
   await api.post(`/invoices/${invoiceId}/confirm-payment`, data)
+}
+
+export async function addInvoiceAdjustment(
+  invoiceId: number,
+  data: AdjustInvoiceRequest,
+): Promise<InvoiceDetail> {
+  return (await api.post<InvoiceDetail>(`/invoices/${invoiceId}/adjustments`, data)).data
 }
 
 export async function getDepositBalance(

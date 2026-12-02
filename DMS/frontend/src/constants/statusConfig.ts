@@ -252,6 +252,7 @@ export const crudValueLabels: Record<string, string> = {
   UTILITY: 'Điện nước',
   ELECTRIC: 'Điện',
   WATER: 'Nước',
+  ADJUSTMENT: 'Điều chỉnh',
   LOW: 'Thấp',
   MEDIUM: 'Vừa',
   HIGH: 'Cao',
@@ -398,5 +399,6 @@ export const depositTransactionLabels: Record<string, string> = {
 export const InvoiceStatus = { UNPAID: 'UNPAID', PAID: 'PAID' } as const
 export const BillingAction = {
   EDIT: 'edit', DELETE: 'delete',
-  CONFIRM_PAYMENT: 'confirm-payment', DEPOSIT_TOPUP: 'deposit-topup', DEPOSIT_REFUND: 'deposit-refund',
+  CONFIRM_PAYMENT: 'confirm-payment', ADD_ADJUSTMENT: 'add-adjustment',
+  DEPOSIT_TOPUP: 'deposit-topup', DEPOSIT_REFUND: 'deposit-refund',
 } as const
